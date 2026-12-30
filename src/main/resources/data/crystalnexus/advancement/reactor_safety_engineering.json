@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:metallurgical_research",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:reactor_safety_controller"
+    },
+    "title": {
+      "text": "Reactor Safety Engineering"
+    },
+    "description": {
+      "text": "Build a latched reactor interlock with emergency coolant."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:reactor_safety_controller"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

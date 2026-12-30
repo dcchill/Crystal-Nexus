@@ -28,14 +28,34 @@ public class MatterTransmutationRecipe implements CrystalNexusRecipe {
 	private final ItemStack output;
 	private final NonNullList<Ingredient> ingredients;
 	private final List<Integer> integers;
+    private final int energyCost;
+    private final int duration;
+    public static final int SLOTS = 8;
+    public static final int MAX_ENERGY = 1_000_000_000;
+
+    public int energyCost() { return Math.max(energyCost, CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_PROCESS.energyPerCraft()); }
+    public int duration() { return duration == 0 ? CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_PROCESS.ticksPerCraft() : duration; }
+
+    public boolean emptySlot(int index) {
+        Ingredient ingredient = ingredients.get(index);
+        ItemStack[] choices = ingredient.getItems();
+        return ingredient.isEmpty() || choices.length > 0 && java.util.Arrays.stream(choices).allMatch(ItemStack::isEmpty);
+    }
 
 	
 
 	public MatterTransmutationRecipe(ItemStack output,
 	                                 NonNullList<Ingredient> ingredients,
 	                                 List<Integer> integers) {
-		this.output = output;
-		this.ingredients = ingredients;
+        this(output, ingredients, integers, 0, 0);
+    }
+
+    public MatterTransmutationRecipe(ItemStack output, NonNullList<Ingredient> ingredients, List<Integer> integers,
+                                     int energyCost, int duration) {
+        this.output = output.copy();
+        this.ingredients = ingredients;
+        this.energyCost = energyCost;
+        this.duration = duration;
 
 		
 		int size = ingredients.size();
@@ -53,7 +73,7 @@ public class MatterTransmutationRecipe implements CrystalNexusRecipe {
 	@Override
 	public int getInputCount(int index) {
 		if (index < 0 || index >= integers.size()) return 1;
-		return Math.max(1, integers.get(index));
+        return emptySlot(index) ? 0 : Math.max(1, integers.get(index));
 	}
 
 	public List<Integer> integers() {
@@ -118,15 +138,15 @@ public class MatterTransmutationRecipe implements CrystalNexusRecipe {
 		public static final Serializer INSTANCE = new Serializer();
 
 		private static final MapCodec<MatterTransmutationRecipe> CODEC =
-			RecordCodecBuilder.mapCodec(builder -> builder.group(
+			RecordCodecBuilder.<MatterTransmutationRecipe>mapCodec(builder -> builder.group(
 
 				ItemStack.STRICT_CODEC.fieldOf("output")
 					.forGetter(r -> r.output),
 
 				Ingredient.CODEC.listOf().fieldOf("ingredients")
 					.flatXmap(list -> {
-						if (list.isEmpty())
-							return DataResult.error(() -> "No ingredients");
+						if (list.size() != SLOTS)
+                            return DataResult.error(() -> "Transmutation requires exactly eight ring positions");
 						return DataResult.success(
 							NonNullList.of(Ingredient.EMPTY,
 								list.toArray(Ingredient[]::new))
@@ -134,11 +154,14 @@ public class MatterTransmutationRecipe implements CrystalNexusRecipe {
 					}, DataResult::success)
 					.forGetter(r -> r.ingredients),
 
-				Codec.INT.listOf()
+				Codec.intRange(0, 64).listOf()
 					.optionalFieldOf("integers", List.of())
-					.forGetter(r -> r.integers)
-
-			).apply(builder, MatterTransmutationRecipe::new));
+                    .forGetter(r -> r.integers),
+                Codec.intRange(0, MAX_ENERGY).optionalFieldOf("energy_cost", 0).forGetter(r -> r.energyCost),
+                Codec.intRange(0, 12000).optionalFieldOf("duration", 0).forGetter(r -> r.duration)
+            ).apply(builder, MatterTransmutationRecipe::new)).flatXmap(recipe ->
+                recipe.output.getCount() <= recipe.output.getMaxStackSize()
+                    ? DataResult.success(recipe) : DataResult.error(() -> "Transmutation output exceeds stack size"), DataResult::success);
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, MatterTransmutationRecipe>
 			STREAM_CODEC = StreamCodec.of(Serializer::toNetwork, Serializer::fromNetwork);
@@ -154,7 +177,8 @@ public class MatterTransmutationRecipe implements CrystalNexusRecipe {
 		}
 
 		private static MatterTransmutationRecipe fromNetwork(RegistryFriendlyByteBuf buf) {
-			int size = buf.readVarInt();
+            int size = buf.readVarInt();
+            if (size != SLOTS) throw new IllegalArgumentException("Invalid transmutation ring size");
 
 			NonNullList<Ingredient> inputs =
 				NonNullList.withSize(size, Ingredient.EMPTY);
@@ -168,7 +192,7 @@ public class MatterTransmutationRecipe implements CrystalNexusRecipe {
 			}
 
 			ItemStack output = ItemStack.STREAM_CODEC.decode(buf);
-			return new MatterTransmutationRecipe(output, inputs, ints);
+            return new MatterTransmutationRecipe(output, inputs, ints, buf.readVarInt(), buf.readVarInt());
 		}
 
 		private static void toNetwork(RegistryFriendlyByteBuf buf, MatterTransmutationRecipe recipe) {
@@ -187,7 +211,9 @@ public class MatterTransmutationRecipe implements CrystalNexusRecipe {
 				buf.writeVarInt(recipe.getInputCount(i));
 			}
 
-			ItemStack.STREAM_CODEC.encode(buf, recipe.output);
+            ItemStack.STREAM_CODEC.encode(buf, recipe.output);
+            buf.writeVarInt(recipe.energyCost);
+            buf.writeVarInt(recipe.duration);
 		}
 	}
 }

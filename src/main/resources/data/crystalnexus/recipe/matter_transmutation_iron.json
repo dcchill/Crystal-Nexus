@@ -29,5 +29,7 @@
   "output": {
     "id": "minecraft:iron_ingot",
     "count": 1
-  }
+  },
+  "energy_cost": 131072,
+  "duration": 100
 }

@@ -30,10 +30,16 @@ public record FluidChemicalReactionChamberPurgeMessage(int tank, BlockPos pos) i
         context.enqueueWork(() -> {
             if (message.tank < 0 || context.player().blockPosition().distSqr(message.pos) > 64) return;
             var blockEntity = context.player().level().getBlockEntity(message.pos);
-            if (blockEntity instanceof FluidChemicalReactionChamberBlockEntity chamber && message.tank < 3)
-                chamber.purge(message.tank);
-            else if (blockEntity instanceof RefineryBlockEntity refinery && message.tank < 2)
-                refinery.purge(message.tank);
+            if (blockEntity instanceof FluidChemicalReactionChamberBlockEntity chamber && message.tank < 3) {
+                if (chamber.getTank(message.tank).getFluid().is(net.crystalnexus.init.CrystalnexusModFluids.RADIOACTIVE_SLURRY.get()))
+                    context.player().displayClientMessage(Component.literal("Radioactive slurry must be extracted or vitrified."), true);
+                else chamber.purge(message.tank);
+            }
+            else if (blockEntity instanceof RefineryBlockEntity refinery && message.tank < 2) {
+                if (refinery.getTank(message.tank).getFluid().is(net.crystalnexus.init.CrystalnexusModFluids.RADIOACTIVE_SLURRY.get()))
+                    context.player().displayClientMessage(Component.literal("Radioactive slurry must be extracted or vitrified."), true);
+                else refinery.purge(message.tank);
+            }
         }).exceptionally(error -> {
             context.connection().disconnect(Component.literal(error.getMessage()));
             return null;

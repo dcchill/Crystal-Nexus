@@ -89,7 +89,7 @@ public final class MachineAutomationGameTests {
     @GameTest(template = "empty")
     public static void inputTanksAcceptIngredientsButNeverExportThem(GameTestHelper helper) {
         Block[] blocks = {CrystalnexusModBlocks.MASTICATOR.get(), CrystalnexusModBlocks.HEMOCHANTER.get(),
-            CrystalnexusModBlocks.REACTOR_COMPUTER.get(), CrystalnexusModBlocks.CIRCUIT_PRESS.get(),
+            CrystalnexusModBlocks.REACTOR_COMPUTER.get(), CrystalnexusModBlocks.TITANIUM_CARBIDE_CIRCUIT_PRESS.get(),
             CrystalnexusModBlocks.PISTON_GENERATOR.get(), CrystalnexusModBlocks.INVERT_PISTON_GENERATOR.get(),
             CrystalnexusModBlocks.STEAM_ENGINE.get(), CrystalnexusModBlocks.STEAM_ENGINE_UPGRADE.get(),
             CrystalnexusModBlocks.FLUID_PACKAGER.get()};
@@ -101,7 +101,7 @@ public final class MachineAutomationGameTests {
             helper.setBlock(pos, blocks[i]);
             BlockEntity machine = helper.getBlockEntity(pos);
             var first = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, machine.getBlockPos(), null);
-            helper.assertTrue(first.fill(new FluidStack(fluids[i], 100), IFluidHandler.FluidAction.EXECUTE) == 100,
+            helper.assertTrue(first != null && first.fill(new FluidStack(fluids[i], 100), IFluidHandler.FluidAction.EXECUTE) == 100,
                 "Ingredient imports must work: " + blocks[i]);
             for (Direction side : SIDES) {
                 var handler = helper.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, machine.getBlockPos(), side);

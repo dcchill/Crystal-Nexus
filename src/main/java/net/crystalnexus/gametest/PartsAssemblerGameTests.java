@@ -304,14 +304,14 @@ public final class PartsAssemblerGameTests {
                     "Press must use its tier's energy multiplier");
                 if (i < ticks[tier] - 1) helper.assertTrue(machine.getItem(1).isEmpty(), "Press must respect its tier's cycle time");
             }
-            helper.assertTrue(machine.getItem(0).getCount() == 2 && machine.getItem(1).getCount() == 12
+            helper.assertTrue(machine.getItem(0).getCount() == 2 && machine.getItem(1).getCount() == 9
                 && machine.getItem(1).is(CrystalnexusModItems.IRON_SHEET.get()),
-                "One iron block must produce exactly twelve preferred iron plates");
-            machine.setItem(1, new ItemStack(CrystalnexusModItems.IRON_SHEET.get(), capacities[tier] - 11));
+                "One iron block must produce exactly nine preferred iron plates");
+            machine.setItem(1, new ItemStack(CrystalnexusModItems.IRON_SHEET.get(), capacities[tier] - 8));
             int energy = machine.getEnergyStorage().getEnergyStored();
             tick(machine);
             helper.assertTrue(machine.getItem(0).getCount() == 2 && machine.getEnergyStorage().getEnergyStored() == energy,
-                "Insufficient room for all twelve plates must preserve input and energy");
+                "Insufficient room for all nine plates must preserve input and energy");
             machine.setItem(1, ItemStack.EMPTY);
             int lastUpgrade = machine.getContainerSize() - 1;
             machine.setItem(lastUpgrade, new ItemStack(CrystalnexusModItems.PARALLELIZATION_CHIP.get()));
@@ -320,8 +320,8 @@ public final class PartsAssemblerGameTests {
                 machine.getEnergyStorage().receiveEnergy(2048, false);
                 tick(machine);
             }
-            helper.assertTrue(machine.getItem(0).isEmpty() && machine.getItem(1).getCount() == 24,
-                "The last upgrade slot must parallelize two blocks into twenty-four plates");
+            helper.assertTrue(machine.getItem(0).isEmpty() && machine.getItem(1).getCount() == 18,
+                "The last upgrade slot must parallelize two blocks into eighteen plates");
             machine.setItem(0, new ItemStack(Items.IRON_INGOT));
             tick(machine);
             helper.assertTrue(machine.getData().get(0) == 0 && machine.getItem(0).getCount() == 1,
@@ -329,7 +329,7 @@ public final class PartsAssemblerGameTests {
             var handler = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
                 machine.getBlockPos(), net.minecraft.core.Direction.DOWN);
             helper.assertTrue(handler != null && handler.getSlotLimit(1) == capacities[tier]
-                && handler.extractItem(1, 64, true).getCount() == 24 && machine.getItem(1).getCount() == 24
+                && handler.extractItem(1, 64, true).getCount() == 18 && machine.getItem(1).getCount() == 18
                 && handler.extractItem(lastUpgrade, 1, false).isEmpty(),
                 "Automation must expose plate output and protect upgrades");
             var player = new net.minecraft.server.level.ServerPlayer(helper.getLevel().getServer(), helper.getLevel(),

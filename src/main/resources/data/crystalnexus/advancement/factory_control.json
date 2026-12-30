@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:geotechnical_research",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:factory_monitor"
+    },
+    "title": {
+      "text": "Factory Control"
+    },
+    "description": {
+      "text": "Link a manufacturing network to a Factory Monitor."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:factory_monitor"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

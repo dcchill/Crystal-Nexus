@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sss",
+    "rpr",
+    "sss"
+  ],
+  "key": {
+    "s": {
+      "item": "crystalnexus:ferrosteel_sheet"
+    },
+    "r": {
+      "item": "crystalnexus:synthetic_rubber"
+    },
+    "p": {
+      "item": "crystalnexus:pipe_straight"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:ferrosteel_fluid_pipe",
+    "count": 16
+  }
+}

@@ -108,6 +108,10 @@ public final class MultiblockPlansItem extends Item {
     private static void build(ServerPlayer player, ItemStack stack, BlockPos controller, ResourceLocation template) {
         List<MultiblockPlanTemplates.PlanBlock> plan = readPlan(player.serverLevel(), controller, stack);
         if (plan.isEmpty()) { player.displayClientMessage(Component.literal("Could not read this multiblock template.").withStyle(ChatFormatting.RED), true); return; }
+        if (template.getPath().equals(net.crystalnexus.multiblock.ZeroPointLayout.TEMPLATE)) {
+            buildZeroPoint(player, stack, controller, plan);
+            return;
+        }
         Map<Item, Integer> needed = new LinkedHashMap<>();
         for (var entry : plan) {
             BlockState wanted = entry.state();
@@ -131,6 +135,43 @@ public final class MultiblockPlansItem extends Item {
         animateBuild(player, plan.stream().filter(entry -> !entry.pos().equals(controller) && !entry.state().isAir() && !entry.state().is(Blocks.STRUCTURE_VOID)).toList(), insertion);
         CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> { data.remove(TEMPLATE); data.remove(CONTROLLER); data.remove(DIMENSION); });
         player.displayClientMessage(Component.literal("Multiblock built.").withStyle(ChatFormatting.GREEN), true);
+    }
+
+    /** The facility exceeds one inventory of materials; complete it over multiple supply runs. */
+    private static void buildZeroPoint(ServerPlayer player, ItemStack stack, BlockPos controller, List<MultiblockPlanTemplates.PlanBlock> plan) {
+        var level = player.serverLevel();
+        for (var entry : plan) {
+            if (!level.hasChunkAt(entry.pos())) {
+                player.displayClientMessage(Component.literal("Load the entire Zero Point build area first.").withStyle(ChatFormatting.RED), true);
+                return;
+            }
+            var present = level.getBlockState(entry.pos());
+            if (present.getBlock() != entry.state().getBlock() && !present.canBeReplaced()) {
+                player.displayClientMessage(Component.literal("Blocked at " + entry.pos().toShortString()).withStyle(ChatFormatting.RED), true);
+                return;
+            }
+        }
+        int placed = 0;
+        int missing = 0;
+        for (var entry : plan) {
+            if (entry.pos().equals(controller) || level.getBlockState(entry.pos()).is(entry.state().getBlock())) continue;
+            Item item = entry.state().getBlock().asItem();
+            if ((!player.isCreative() && count(player, item) == 0) || !level.setBlock(entry.pos(), entry.state(), Block.UPDATE_ALL)) {
+                missing++;
+                continue;
+            }
+            if (!player.isCreative()) take(player, item, 1);
+            placed++;
+        }
+        if (missing == 0) {
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
+                data.remove(TEMPLATE); data.remove(CONTROLLER); data.remove(DIMENSION);
+            });
+            player.displayClientMessage(Component.literal("Zero Point containment completed.").withStyle(ChatFormatting.GREEN), true);
+        } else {
+            player.displayClientMessage(Component.literal("Placed " + placed + " blocks; " + missing
+                + " remaining. Bring more materials and use the plan again.").withStyle(ChatFormatting.AQUA), true);
+        }
     }
 
     private static int count(ServerPlayer player, Item item) { return player.getInventory().items.stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum(); }

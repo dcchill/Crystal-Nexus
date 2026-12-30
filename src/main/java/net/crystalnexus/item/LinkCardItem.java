@@ -19,6 +19,19 @@ public class LinkCardItem extends Item {
     @Override public InteractionResult onItemUseFirst(ItemStack stack,UseOnContext c){return useOn(c);}
     @Override public InteractionResult useOn(UseOnContext c){
         if(c.getPlayer()==null)return InteractionResult.PASS;
+        var blockEntity = c.getLevel().getBlockEntity(c.getClickedPos());
+        if (blockEntity instanceof net.crystalnexus.block.entity.FactoryMonitorBlockEntity
+                || blockEntity instanceof net.crystalnexus.block.entity.ReactorSafetyControllerBlockEntity) {
+            if (!c.getLevel().isClientSide()) {
+                var destination = LinkCardData.read(c.getItemInHand());
+                String result = blockEntity instanceof net.crystalnexus.block.entity.FactoryMonitorBlockEntity monitor
+                    ? monitor.link(c.getPlayer(), destination, c.getPlayer().isShiftKeyDown())
+                    : ((net.crystalnexus.block.entity.ReactorSafetyControllerBlockEntity) blockEntity)
+                        .link(c.getPlayer(), destination, c.getPlayer().isShiftKeyDown());
+                c.getPlayer().displayClientMessage(Component.literal(result), true);
+            }
+            return InteractionResult.sidedSuccess(c.getLevel().isClientSide());
+        }
         var hit=new BlockHitResult(c.getClickLocation(),c.getClickedFace(),c.getClickedPos(),c.isInside());
         return LinkCardData.link(c.getLevel(),c.getPlayer(),c.getHand(),hit)?InteractionResult.sidedSuccess(c.getLevel().isClientSide):InteractionResult.PASS;
     }

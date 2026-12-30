@@ -18,7 +18,8 @@ public final class MineralSlurryColors {
     private MineralSlurryColors() {}
 
     public static int tint(FluidStack slurry) {
-        ResourceLocation material = MaterialProcessingCatalog.slurryMaterial(slurry).orElse(null);
+        ResourceLocation material = MaterialProcessingCatalog.slurryMaterial(slurry)
+            .or(() -> MaterialProcessingCatalog.tailingsMaterial(slurry)).orElse(null);
         Minecraft minecraft = Minecraft.getInstance();
         if (material == null || minecraft.level == null) return FALLBACK;
         return CACHE.computeIfAbsent(material, ignored -> color(minecraft, material));

@@ -1,16 +1,44 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    " a",
-    "a "
-  ],
-  "key": {
-    "a": {
+  "type": "crystalnexus:matter_transmutation",
+  "ingredients": [
+    {
       "item": "crystalnexus:ee_matter"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "item": "minecraft:gravel"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
     }
-  },
-  "result": {
+  ],
+  "integers": [
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "energy_cost": 65536,
+  "duration": 100,
+  "output": {
     "id": "minecraft:sand",
     "count": 16
   }

@@ -63,7 +63,7 @@ public class MatterTransmutationRecipeCategory
 
 	@Override
 	public int getHeight() {
-		return background.getHeight();
+		return 130;
 	}
 
 	@Override
@@ -72,7 +72,10 @@ public class MatterTransmutationRecipeCategory
 	                 GuiGraphics gfx,
 	                 double mouseX,
 	                 double mouseY) {
-		background.draw(gfx);
+        background.draw(gfx);
+        var font = net.minecraft.client.Minecraft.getInstance().font;
+        gfx.drawString(font, String.format(java.util.Locale.ROOT, "%,d FE", recipe.energyCost()), 6, 108, 0xff404040, false);
+        gfx.drawString(font, recipe.duration() + " ticks minimum", 6, 119, 0xff404040, false);
 	}
 
 	@Override

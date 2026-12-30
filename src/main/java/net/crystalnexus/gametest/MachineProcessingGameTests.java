@@ -49,7 +49,7 @@ public final class MachineProcessingGameTests {
                 machine.getPersistentData().putDouble("progress", 0);
                 fill(energy);
                 int before = energy.getEnergyStored();
-                int cost = energy.extractEnergy(MachineUpgradeHelper.energyCost(machine.getBlockState(), variant == 0 ? ItemStack.EMPTY : upgrade, 2048), true);
+                int cost = MachineUpgradeHelper.energyCost(machine.getBlockState(), variant == 0 ? ItemStack.EMPTY : upgrade, 2048);
                 int ticks = variant == 0 ? times[variant] : mode == 1 ? accelerated[variant] : mode == 2 ? (int) Math.ceil(times[variant] * 0.5) : times[variant];
                 // The first transition to the working animation invokes the existing onPlace reset.
                 if (mode == 0) ticks++;
@@ -85,13 +85,7 @@ public final class MachineProcessingGameTests {
             machine.getPersistentData().putDouble("progress", 0);
             fill(energy);
             int before = energy.getEnergyStored();
-            int maxExtract = switch (variant) {
-                case 0 -> net.crystalnexus.config.CrystalnexusConfig.MACHINES.IRON_SMELTER.maxExtract();
-                case 1 -> net.crystalnexus.config.CrystalnexusConfig.MACHINES.CRYSTAL_SMELTER.maxExtract();
-                case 2 -> net.crystalnexus.config.CrystalnexusConfig.MACHINES.CHLOROPHYTE_SMELTER.maxExtract();
-                default -> net.crystalnexus.config.CrystalnexusConfig.MACHINES.INVERTIUM_SMELTER.maxExtract();
-            };
-            int energyPerCraft = Math.min(MachineUpgradeHelper.energyCost(machine.getBlockState(), chips, 2048), maxExtract);
+            int energyPerCraft = MachineUpgradeHelper.energyCost(machine.getBlockState(), chips, 2048);
 
             for (int tick = 0; tick < times[variant] + 1; tick++) tick(machine);
 
@@ -144,7 +138,7 @@ public final class MachineProcessingGameTests {
             "Advanced recipe must wait for nitrogen");
         press.getNitrogenTank().fill(new FluidStack(CrystalnexusModFluids.NITROGEN.get(), 1000), IFluidHandler.FluidAction.EXECUTE);
         int before = press.getEnergyStorage().getEnergyStored();
-        int cost = press.getEnergyStorage().extractEnergy(MachineUpgradeHelper.energyCost(press.getBlockState(), ItemStack.EMPTY, 2048), true);
+        int cost = MachineUpgradeHelper.energyCost(press.getBlockState(), ItemStack.EMPTY, 2048);
         for (int i = 0; i < 29; i++) tick(press);
         helper.assertTrue(press.getItem(1).isEmpty(), "Ferrosteel press must not finish before tick 30");
         tick(press);
@@ -252,8 +246,7 @@ public final class MachineProcessingGameTests {
         helper.assertTrue(smelter.getItem(1).getCount() == 1 && smelter.getItem(0).getCount() == 2,
             "First cycle must finish on its original tick");
         int afterFirst = smelter.getEnergyStorage().getEnergyStored();
-        int cost = smelter.getEnergyStorage().extractEnergy(
-            MachineUpgradeHelper.energyCost(smelter.getBlockState(), ItemStack.EMPTY, 2048), true);
+        int cost = MachineUpgradeHelper.energyCost(smelter.getBlockState(), ItemStack.EMPTY, 2048);
         for (int i = 0; i < 59; i++) tick(smelter);
         helper.assertTrue(smelter.getItem(1).getCount() == 1 && smelter.getEnergyStorage().getEnergyStored() == afterFirst,
             "Next recipe must not complete early");

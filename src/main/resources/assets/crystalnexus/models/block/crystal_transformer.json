@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "crystalnexus:block/crystal_transformer_front",
+    "south": "crystalnexus:block/crystal_transformer_back",
+    "east": "crystalnexus:block/crystal_transformer_side",
+    "west": "crystalnexus:block/crystal_transformer_side",
+    "up": "crystalnexus:block/crystal_transformer_side",
+    "down": "crystalnexus:block/crystal_transformer_side",
+    "particle": "crystalnexus:block/crystal_transformer_side"
+  }
+}

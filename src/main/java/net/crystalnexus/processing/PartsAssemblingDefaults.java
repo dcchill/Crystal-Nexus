@@ -73,7 +73,7 @@ public final class PartsAssemblingDefaults {
             var id = ResourceLocation.fromNamespaceAndPath("crystalnexus", "generated_pressing/" + entry.getKey());
             if (output.isEmpty() || !ids.add(id)) continue;
             recipes.add(new RecipeHolder<>(id, new PartsAssemblingRecipe(Ingredient.of(entry.getValue().stream()),
-                output.copyWithCount(12), PartsAssemblingRecipe.Mode.PLATE, 100, 10)));
+                output.copyWithCount(9), PartsAssemblingRecipe.Mode.PLATE, 100, 10)));
         }
         if (recipes.size() != manager.getRecipes().size()) manager.replaceRecipes(recipes);
     }

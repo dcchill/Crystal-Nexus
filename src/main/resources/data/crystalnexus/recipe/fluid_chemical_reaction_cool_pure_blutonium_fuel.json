@@ -1,0 +1,25 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "minecraft:water",
+    "amount": 250
+  },
+  "item_input_1": {
+    "type": "neoforge:components",
+    "items": "crystalnexus:spent_reactor_cell",
+    "components": {
+      "crystalnexus:spent_fuel_origin": "crystalnexus:pure_blutonium_fuel_cell"
+    }
+  },
+  "item_output": {
+    "id": "crystalnexus:cooled_reactor_cell",
+    "count": 1,
+    "components": {
+      "crystalnexus:spent_fuel_origin": "crystalnexus:pure_blutonium_fuel_cell"
+    }
+  },
+  "output": {
+    "fluid": "crystalnexus:hot_coolant",
+    "amount": 250
+  }
+}

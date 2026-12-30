@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "clc",
+    "hfh",
+    "clc"
+  ],
+  "key": {
+    "c": {
+      "item": "crystalnexus:conductive_alloy"
+    },
+    "l": {
+      "item": "crystalnexus:basic_energy_cable"
+    },
+    "h": {
+      "item": "crystalnexus:energy_cable_mk_2"
+    },
+    "f": {
+      "item": "crystalnexus:crystal_machine_frame"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:crystal_transformer",
+    "count": 1
+  }
+}

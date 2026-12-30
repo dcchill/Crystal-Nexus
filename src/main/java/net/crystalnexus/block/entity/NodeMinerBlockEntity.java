@@ -2,7 +2,7 @@ package net.crystalnexus.block.entity;
 
 
 import net.crystalnexus.config.CrystalnexusConfig;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -33,6 +33,9 @@ import java.util.stream.IntStream;
 import io.netty.buffer.Unpooled;
 
 public class NodeMinerBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
+	public final net.crystalnexus.util.MachineSync machineSync = new net.crystalnexus.util.MachineSync(this);
+	private final net.crystalnexus.extraction.DrillingFluidCircuit drilling = new net.crystalnexus.extraction.DrillingFluidCircuit(machineSync);
+	public net.crystalnexus.extraction.DrillingFluidCircuit drilling() { return drilling; }
 	private NonNullList<ItemStack> stacks = NonNullList.withSize(4, ItemStack.EMPTY);
 
 	public NodeMinerBlockEntity(BlockPos position, BlockState state) {
@@ -42,6 +45,8 @@ public class NodeMinerBlockEntity extends RandomizableContainerBlockEntity imple
 	public static void tick(Level level, BlockPos pos, BlockState state, NodeMinerBlockEntity blockEntity) {
 		if (level.isClientSide())
 			return;
+		blockEntity.machineSync.tick();
+		if (!net.crystalnexus.util.MachineTickPolicy.shouldTick(level, pos, blockEntity)) return;
 		NodeMinerOnTickUpdateProcedure.execute(level, pos.getX(), pos.getY(), pos.getZ());
 	}
 
@@ -53,6 +58,7 @@ public class NodeMinerBlockEntity extends RandomizableContainerBlockEntity imple
 		ContainerHelper.loadAllItems(compound, this.stacks, lookupProvider);
 		if (compound.get("energyStorage") instanceof IntTag intTag)
 			energyStorage.deserializeNBT(lookupProvider, intTag);
+		drilling.load(compound, lookupProvider);
 	}
 
 	@Override
@@ -62,6 +68,7 @@ public class NodeMinerBlockEntity extends RandomizableContainerBlockEntity imple
 			ContainerHelper.saveAllItems(compound, this.stacks, lookupProvider);
 		}
 		compound.put("energyStorage", energyStorage.serializeNBT(lookupProvider));
+		drilling.save(compound, lookupProvider);
 	}
 
 	@Override
@@ -126,7 +133,8 @@ public class NodeMinerBlockEntity extends RandomizableContainerBlockEntity imple
 
 	@Override
 	public boolean canPlaceItemThroughFace(int index, ItemStack itemstack, @Nullable Direction direction) {
-		return this.canPlaceItem(index, itemstack);
+		return index == 3 && this.canPlaceItem(index, itemstack)
+            && (net.crystalnexus.util.MachineUpgradeHelper.isMachineUpgrade(itemstack) || itemstack.getItem() instanceof net.crystalnexus.item.ExtractionHeadItem);
 	}
 
 	@Override
@@ -136,29 +144,9 @@ public class NodeMinerBlockEntity extends RandomizableContainerBlockEntity imple
 		return true;
 	}
 
-	private final EnergyStorage energyStorage = new EnergyStorage(CrystalnexusConfig.MACHINES.NODE_MINER.capacity(), CrystalnexusConfig.MACHINES.NODE_MINER.maxReceive(), CrystalnexusConfig.MACHINES.NODE_MINER.maxExtract(), 0) {
-		@Override
-		public int receiveEnergy(int maxReceive, boolean simulate) {
-			int retval = super.receiveEnergy(maxReceive, simulate);
-			if (!simulate) {
-				setChanged();
-				level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
-			}
-			return retval;
-		}
+	private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(CrystalnexusConfig.MACHINES.NODE_MINER.capacity(), CrystalnexusConfig.MACHINES.NODE_MINER.maxReceive(), CrystalnexusConfig.MACHINES.NODE_MINER.maxExtract(), machineSync::dataChanged);
 
-		@Override
-		public int extractEnergy(int maxExtract, boolean simulate) {
-			int retval = super.extractEnergy(maxExtract, simulate);
-			if (!simulate) {
-				setChanged();
-				level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
-			}
-			return retval;
-		}
-	};
-
-	public EnergyStorage getEnergyStorage() {
+	public ProcessEnergyStorage getEnergyStorage() {
 		return energyStorage;
 	}
 }

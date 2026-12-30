@@ -1,0 +1,15 @@
+{
+  "type": "crystalnexus:circuit_pressing",
+  "ingredients": [
+    {
+      "item": "crystalnexus:blank_chip"
+    },
+    {
+      "item": "crystalnexus:carbon_composite"
+    }
+  ],
+  "output": {
+    "id": "crystalnexus:carbon_circuit_board",
+    "count": 1
+  }
+}

@@ -2,6 +2,12 @@ package net.crystalnexus.block;
 
 import net.crystalnexus.block.entity.PipeStraightBlockEntity;
 import net.crystalnexus.init.CrystalnexusModBlockEntities;
+import net.crystalnexus.fluid.logistics.PipeRating;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -44,12 +50,25 @@ public class PipeStraightBlock extends Block implements EntityBlock {
     private static final VoxelShape ARM_DOWN = box(5, 0, 5, 11, 5, 11);
     private static final VoxelShape ARM_UP = box(5, 11, 5, 11, 16, 11);
 
-    public PipeStraightBlock() {
+    private final PipeRating rating;
+
+    public PipeStraightBlock() { this(PipeRating.CRYSTAL); }
+
+    public PipeStraightBlock(PipeRating rating) {
         super(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(1.5f, 11f).noOcclusion()
             .isRedstoneConductor((state, level, pos) -> false));
+        this.rating = rating;
         registerDefaultState(stateDefinition.any()
             .setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false)
             .setValue(WEST, false).setValue(UP, false).setValue(DOWN, false));
+    }
+
+    public PipeRating rating() { return rating; }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.literal(String.format(java.util.Locale.ROOT, "%,d mB/t segment limit", rating.capacity())));
+        lines.add(Component.literal(rating.sealed() ? "Sealed · pressure and chemical rated" : "Low pressure · non-corrosive fluids"));
     }
 
     @Override
@@ -75,9 +94,15 @@ public class PipeStraightBlock extends Block implements EntityBlock {
         return state;
     }
 
-    private boolean canConnect(LevelAccessor level, BlockPos neighborPos, Direction direction) {
+    public static boolean canConnect(LevelAccessor level, BlockPos neighborPos, Direction direction) {
+        if (level instanceof Level actual && !actual.hasChunkAt(neighborPos)) return false;
         if (level.getBlockState(neighborPos).getBlock() instanceof PipeStraightBlock) return true;
         if (level instanceof Level actualLevel) {
+            BlockState adjacent = level.getBlockState(neighborPos);
+            if (adjacent.getBlock() instanceof IndustrialFluidPumpBlock) {
+                Direction front = adjacent.getValue(IndustrialFluidPumpBlock.FACING);
+                return direction == front || direction == front.getOpposite();
+            }
             if (level.getBlockState(neighborPos).getBlock() instanceof TemporalExploiterBlock) {
                 return actualLevel.getCapability(Capabilities.FluidHandler.BLOCK,
                     neighborPos, direction.getOpposite()) != null;

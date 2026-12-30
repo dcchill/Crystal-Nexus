@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "crystalnexus:copper_nugget",
     "crystalnexus:invertium_nugget",
     "crystalnexus:crystal_alloy_nugget",
     "crystalnexus:chlorophyte_nugget",

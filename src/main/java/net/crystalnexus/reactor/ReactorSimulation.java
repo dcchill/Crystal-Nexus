@@ -7,6 +7,7 @@ import net.crystalnexus.item.ReactorFuelCellItem;
 import net.crystalnexus.init.CrystalnexusModGameRules;
 import net.crystalnexus.init.CrystalnexusModItems;
 import net.crystalnexus.init.CrystalnexusModFluids;
+import net.crystalnexus.init.CrystalnexusModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,7 +18,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 public final class ReactorSimulation {
 	/** Layout-sized storage; block entities and reactivity are refreshed on every simulation call. */
 	public static final class Scratch {
@@ -56,22 +56,44 @@ public final class ReactorSimulation {
 	public static void tick(LevelAccessor world, BlockPos pos, ReactorComputerBlockEntity computer) {
 		CompoundTag data = computer.getPersistentData();
 		long extractedEnergy = computer.consumeExtractedEnergy();
-		double demandHeatFactor = ReactorBalance.demandHeatFactor(extractedEnergy, data.getDouble("lastFEt"));
+		double irradiationDraw = data.getDouble("lastIrradiationFE");
+		double demandHeatFactor = ReactorBalance.demandHeatFactor(extractedEnergy + (long) irradiationDraw, data.getDouble("lastFEt") + irradiationDraw);
+		data.putDouble("lastIrradiationFE", 0);
 		data.putDouble("lastFEOutput", extractedEnergy);
 		data.putDouble("maxFEt", 0);
-		ReactorLayout layout = computer.getCachedLayout();
+        double temperature = Math.max(ReactorBalance.AMBIENT_TEMPERATURE, data.getDouble("heat"));
+        if (temperature < ReactorBalance.MAX_TEMPERATURE) data.putInt("overheatTicks", 0);
+        if (temperature >= ReactorBalance.SCRAM_TEMPERATURE && !computer.isScrammed()) computer.scram();
+        ReactorLayout layout = computer.getCachedLayout();
 		int radius = data.getInt("multiblockRadius");
 		if (!data.getBoolean("canOpenInventory") || radius <= 0 || layout == null || !layout.valid) {
 			data.putDouble("maxCooling", 0);
-			setStatus(world, pos, computer, layout == null ? "Offline" : layout.reason, 1);
+            data.putDouble("lastFEt", 0);
+            double decay = decayHeat(data);
+            data.putDouble("heatGenerated", decay);
+            data.putDouble("heatRemoved", passiveHeatLoss(temperature));
+            data.putDouble("heat", Math.clamp(temperature + decay - passiveHeatLoss(temperature),
+                ReactorBalance.AMBIENT_TEMPERATURE, ReactorBalance.MAX_TEMPERATURE + 250));
+            data.putDouble("coolantDemand", 0);
+            data.putDouble("coolantUsed", 0);
+            setStatus(world, pos, computer, layout == null ? "Offline" : layout.reason, 1);
 			return;
 		}
-		double temperature = Math.max(ReactorBalance.AMBIENT_TEMPERATURE, data.getDouble("heat"));
 		double coolantEfficiency = coolantEfficiency(computer);
-		double maxCooling = Math.min(layout.coolantCapacityMbT, computer.getFluidTank().getFluidAmount())
+		double maxCooling = Math.min(layout.coolantCapacityMbT, computer.availableCoolant())
 				* ReactorBalance.HEAT_PER_MB_COOLANT * coolantEfficiency + passiveHeatLoss(temperature);
 		data.putDouble("maxCooling", maxCooling);
-		Scratch scratch = computer.simulationScratch();
+        if (computer.isScrammed()) {
+            flushPendingWaste(computer);
+            coolIdle(world, pos, computer, layout, temperature);
+            return;
+        }
+        if (!flushPendingWaste(computer)) {
+            coolIdle(world, pos, computer, layout, temperature);
+            if (!computer.isScrammed()) setStatus(world, pos, computer, "Waste output blocked", 1);
+            return;
+        }
+        Scratch scratch = computer.simulationScratch();
 		scratch.refresh(world, layout);
 		int darkMatterCells = 0;
 		for (ReactorCoreBlockEntity core : scratch.cores) {
@@ -107,6 +129,8 @@ public final class ReactorSimulation {
 		}
 		if (activeRods <= 0 || computer.getItem(2).getCount() >= 64) {
 			coolIdle(world, pos, computer, layout, temperature);
+            if (computer.getItem(2).getCount() >= 64 && !computer.isScrammed())
+                setStatus(world, pos, computer, "Waste output blocked", 1);
 			return;
 		}
 		double fuelPower = 1.0;
@@ -126,7 +150,7 @@ public final class ReactorSimulation {
 		int actualDemand = Math.max(0, coolantDemand - coolantOffset);
 		int coolantUsed = 0;
 		if (actualDemand > 0 && coolantCapacity > 0) {
-			coolantUsed = computer.getFluidTank().drain(Math.min(actualDemand, coolantCapacity), IFluidHandler.FluidAction.EXECUTE).getAmount();
+			coolantUsed = computer.consumeCoolant(Math.min(actualDemand, coolantCapacity));
 		}
 		double operatingFactor = coolantDemand == 0 ? 1.0
 				: Math.max(ReactorBalance.MIN_OPERATING_FACTOR, (coolantOffset + coolantUsed) / (double) coolantDemand);
@@ -136,6 +160,7 @@ public final class ReactorSimulation {
 		double passiveHeatLoss = passiveHeatLoss(temperature);
 		double nextTemperature = Math.max(ReactorBalance.AMBIENT_TEMPERATURE, temperature + heatGenerated - heatRemoved - passiveHeatLoss);
 		data.putDouble("heat", Math.min(nextTemperature, ReactorBalance.MAX_TEMPERATURE + 250));
+		data.putDouble("decayHeat", Math.max(data.getDouble("decayHeat") * ReactorBalance.DECAY_HEAT_RETENTION, heatGenerated * ReactorBalance.DECAY_HEAT_FRACTION));
 		data.putDouble("maxHeat", ReactorBalance.MAX_TEMPERATURE);
 		data.putDouble("lastFEt", fe);
 		data.putDouble("heatGenerated", heatGenerated);
@@ -147,9 +172,14 @@ public final class ReactorSimulation {
 		data.putDouble("fuelColumns", layout.fuelColumns);
 		data.putDouble("activeCoolantChannels", layout.activeCoolantChannels);
 		if (nextTemperature >= ReactorBalance.SCRAM_TEMPERATURE) {
+			computer.scram();
 			setStatus(world, pos, computer, "SCRAM", 1);
 			return;
 		}
+		int netFe = computer.divertPowerToIrradiation(fe, activeRods);
+		data.putDouble("lastIrradiationFE", fe - netFe);
+		fe = netFe;
+		data.putDouble("lastFEt", fe);
 		computer.getEnergyStorage().generateEnergy(fe, false);
 		data.putDouble("maxFEt", fe);
 		progressFuelCycle(computer, layout, scratch, operatingFactor, activeRods);
@@ -162,29 +192,29 @@ public final class ReactorSimulation {
 	}
 
 	private static void coolIdle(LevelAccessor world, BlockPos pos, ReactorComputerBlockEntity computer, ReactorLayout layout, double temperature) {
-		if (temperature <= ReactorBalance.AMBIENT_TEMPERATURE) {
-			CompoundTag data = computer.getPersistentData();
+		CompoundTag data = computer.getPersistentData();
+		double decay = decayHeat(data);
+		if (temperature <= ReactorBalance.AMBIENT_TEMPERATURE && decay == 0) {
 			data.putDouble("heat", ReactorBalance.AMBIENT_TEMPERATURE);
 			data.putDouble("lastFEt", 0);
 			data.putDouble("heatGenerated", 0);
 			data.putDouble("heatRemoved", 0);
 			data.putDouble("coolantDemand", 0);
 			data.putDouble("coolantUsed", 0);
-			setStatus(world, pos, computer, "Offline", 1);
+			setStatus(world, pos, computer, computer.isScrammed() ? "SCRAM" : "Offline", 1);
 			return;
 		}
-		CompoundTag data = computer.getPersistentData();
 		int coolantCapacity = layout.coolantCapacityMbT;
 		double coolantEfficiency = coolantEfficiency(computer);
-		int coolantDemand = idleCoolantDemand(temperature, coolantEfficiency);
-		int coolantUsed = computer.getFluidTank().drain(Math.min(coolantDemand, coolantCapacity), IFluidHandler.FluidAction.EXECUTE).getAmount();
+		int coolantDemand = idleCoolantDemand(temperature, coolantEfficiency) + (int) Math.ceil(decay / (ReactorBalance.HEAT_PER_MB_COOLANT * coolantEfficiency));
+		int coolantUsed = computer.consumeCoolant(Math.min(coolantDemand, coolantCapacity));
 		double coolantHeatRemoved = coolantUsed * ReactorBalance.HEAT_PER_MB_COOLANT * coolantEfficiency;
 		double passiveHeatLoss = passiveHeatLoss(temperature);
-		double nextTemperature = Math.max(ReactorBalance.AMBIENT_TEMPERATURE, temperature - coolantHeatRemoved - passiveHeatLoss);
-		data.putDouble("heat", nextTemperature);
+		double nextTemperature = Math.max(ReactorBalance.AMBIENT_TEMPERATURE, temperature + decay - coolantHeatRemoved - passiveHeatLoss);
+		data.putDouble("heat", Math.min(nextTemperature, ReactorBalance.MAX_TEMPERATURE + 250));
 		data.putDouble("maxHeat", ReactorBalance.MAX_TEMPERATURE);
 		data.putDouble("lastFEt", 0);
-		data.putDouble("heatGenerated", 0);
+		data.putDouble("heatGenerated", decay);
 		data.putDouble("heatRemoved", coolantHeatRemoved + passiveHeatLoss);
 		data.putDouble("coolantDemand", coolantDemand);
 		data.putDouble("coolantCapacity", coolantCapacity);
@@ -192,7 +222,37 @@ public final class ReactorSimulation {
 		data.putDouble("fuelEfficiency", layout.fuelEfficiency);
 		data.putDouble("fuelColumns", layout.fuelColumns);
 		data.putDouble("activeCoolantChannels", layout.activeCoolantChannels);
-		setStatus(world, pos, computer, "Cooling", 1);
+		if (nextTemperature >= ReactorBalance.SCRAM_TEMPERATURE && !computer.isScrammed()) computer.scram();
+        setStatus(world, pos, computer, computer.isScrammed() ? "SCRAM" : "Cooling", 1);
+        checkOverheat(world, computer, layout, nextTemperature);
+    }
+
+    private static double decayHeat(CompoundTag data) {
+        double heat = data.getDouble("decayHeat") * ReactorBalance.DECAY_HEAT_RETENTION;
+        if (heat < 0.001) heat = 0;
+        data.putDouble("decayHeat", heat);
+        return heat;
+    }
+
+    private static void checkOverheat(LevelAccessor world, ReactorComputerBlockEntity computer, ReactorLayout layout, double temperature) {
+        var data = computer.getPersistentData();
+        if (temperature < ReactorBalance.MAX_TEMPERATURE) {
+            data.putInt("overheatTicks", 0);
+            return;
+        }
+        int ticks = Math.min(100, data.getInt("overheatTicks") + 1);
+        data.putInt("overheatTicks", ticks);
+        if (ticks < 100 || !(world instanceof ServerLevel level)
+                || level.getGameRules().getBoolean(CrystalnexusModGameRules.DISABLE_MELTDOWNS)
+                || layout.fuelRods().isEmpty()) return;
+        BlockPos damaged = layout.fuelRods().get(0).pos();
+        if (level.getBlockEntity(damaged) instanceof ReactorCoreBlockEntity) {
+            level.setBlockAndUpdate(damaged, CrystalnexusModBlocks.RAD_PLACEHOLDER.get().defaultBlockState());
+            computer.invalidateLayout();
+            computer.updateLayoutCache(ReactorLayout.invalid("Core damaged"));
+            data.putBoolean("canOpenInventory", false);
+            data.putInt("overheatTicks", 0);
+        }
 	}
 
 	private static double coolantEfficiency(ReactorComputerBlockEntity computer) {
@@ -240,11 +300,26 @@ public final class ReactorSimulation {
 			return;
 		}
 		data.putDouble("progress", progress - maxProgress);
-		ItemStack waste = new ItemStack(CrystalnexusModItems.BLUTONIUM_WASTE.get());
 		int wasteProduced = Math.max(1, (int) Math.round(activeRods * ReactorBalance.WASTE_MULTIPLIER));
-		waste.setCount(Math.min(64, computer.getItem(2).getCount() + wasteProduced));
-		computer.setItem(2, waste);
+        data.putInt("pendingWaste", Math.max(0, data.getInt("pendingWaste")) + wasteProduced);
+        flushPendingWaste(computer);
 	}
+
+    /** Preserve all produced waste even when a batch exceeds the last open output spaces. */
+    private static boolean flushPendingWaste(ReactorComputerBlockEntity computer) {
+        CompoundTag data = computer.getPersistentData();
+        int pending = Math.max(0, data.getInt("pendingWaste"));
+        if (pending == 0) return true;
+        ItemStack current = computer.getItem(2);
+        if (!current.isEmpty() && !current.is(CrystalnexusModItems.BLUTONIUM_WASTE.get())) return false;
+        int moved = Math.min(pending, Math.max(0, 64 - current.getCount()));
+        if (moved > 0) {
+            computer.setItem(2, new ItemStack(CrystalnexusModItems.BLUTONIUM_WASTE.get(), current.getCount() + moved));
+            data.putInt("pendingWaste", pending - moved);
+            computer.machineSync.dataChanged();
+        }
+        return pending == moved;
+    }
 
 	static double temperatureCurve(double temperature) {
 		return interpolate(temperature, ReactorBalance.AMBIENT_TEMPERATURE, 0.60,

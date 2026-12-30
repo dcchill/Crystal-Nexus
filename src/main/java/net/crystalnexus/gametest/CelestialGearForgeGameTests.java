@@ -96,7 +96,10 @@ public final class CelestialGearForgeGameTests {
 		BlockPos input = installEnergyInput(helper, forge);
 		var energy = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, input, Direction.UP);
 		int available = Integer.MAX_VALUE - forge.multiblockEnergyInput().getEnergyStored();
-		helper.assertTrue(energy != null && energy.receiveEnergy(Integer.MAX_VALUE, false) == available, "Input fills the shared FE buffer");
+		int rated = Math.min(available, net.crystalnexus.energy.PowerPortTier.STANDARD.rate());
+		helper.assertTrue(energy != null && energy.receiveEnergy(Integer.MAX_VALUE, false) == rated, "Input fills the shared FE buffer at its rated rate");
+		// Accelerated forge processing uses the internal buffer after exercising the real input port.
+		forge.multiblockEnergyInput().receiveEnergy(available - rated, false);
 	}
 
 	private static void setInputs(CelestialGearForgeBlockEntity forge) {

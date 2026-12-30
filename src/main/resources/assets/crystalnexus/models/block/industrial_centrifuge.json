@@ -1,0 +1,9 @@
+{
+  "parent": "crystalnexus:block/tiered_machine",
+  "textures": {
+    "front": "crystalnexus:block/industrial_centrifuge",
+    "side": "crystalnexus:block/carbide_machine_frame",
+    "top": "crystalnexus:block/carbide_machine_frame",
+    "bottom": "crystalnexus:block/carbide_machine_frame"
+  }
+}

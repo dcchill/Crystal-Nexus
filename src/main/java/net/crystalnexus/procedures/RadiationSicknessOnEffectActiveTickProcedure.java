@@ -15,9 +15,9 @@ import net.crystalnexus.init.CrystalnexusModMobEffects;
 import net.crystalnexus.radiation.RadiationLogic;
 
 public class RadiationSicknessOnEffectActiveTickProcedure {
-private static final String TIME_SICK_TAG = "timeSick";
+private static final String TIME_SICK_TAG = RadiationLogic.DOSE_TAG;
 private static final long EXPOSURE_GRACE_TICKS = 25;
-private static final double RECOVERY_PER_TICK = 50;
+private static final double RECOVERY_PER_TICK = RadiationLogic.RECOVERY_PER_TICK;
 
 public static void execute(LevelAccessor world, Entity entity) {
     if (entity == null)

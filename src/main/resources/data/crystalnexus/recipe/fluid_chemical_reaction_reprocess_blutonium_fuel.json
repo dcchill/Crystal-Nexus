@@ -1,0 +1,23 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "crystalnexus:sulfuric_acid",
+    "amount": 750
+  },
+  "item_input_1": {
+    "type": "neoforge:components",
+    "items": "crystalnexus:cooled_reactor_cell",
+    "components": {
+      "crystalnexus:spent_fuel_origin": "crystalnexus:blutonium_fuel_cell"
+    }
+  },
+  "item_input_1_count": 3,
+  "item_output": {
+    "id": "crystalnexus:blutonium_ingot",
+    "count": 1
+  },
+  "output": {
+    "fluid": "crystalnexus:radioactive_slurry",
+    "amount": 750
+  }
+}

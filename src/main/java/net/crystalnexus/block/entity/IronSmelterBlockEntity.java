@@ -4,7 +4,7 @@ import net.crystalnexus.util.MachineSync;
 
 
 import net.crystalnexus.config.CrystalnexusConfig;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -152,27 +152,9 @@ public class IronSmelterBlockEntity extends RandomizableContainerBlockEntity imp
 		return true;
 	}
 
-	private final EnergyStorage energyStorage = new EnergyStorage(net.crystalnexus.util.MachineUpgradeHelper.parallelEnergyCapacity(getBlockState(), CrystalnexusConfig.MACHINES.IRON_SMELTER.capacity(), Math.min(2048, CrystalnexusConfig.MACHINES.IRON_SMELTER.maxExtract())), CrystalnexusConfig.MACHINES.IRON_SMELTER.maxReceive(), CrystalnexusConfig.MACHINES.IRON_SMELTER.maxExtract(), 0) {
-		@Override
-		public int receiveEnergy(int maxReceive, boolean simulate) {
-			int retval = super.receiveEnergy(maxReceive, simulate);
-			if (!simulate && retval > 0) {
-				machineSync.dataChanged();
-			}
-			return retval;
-		}
+	private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this, net.crystalnexus.util.MachineUpgradeHelper.parallelEnergyCapacity(getBlockState(), CrystalnexusConfig.MACHINES.IRON_SMELTER.capacity(), MachineTier.from(getBlockState()).energyCost(2048)), CrystalnexusConfig.MACHINES.IRON_SMELTER.maxReceive(), CrystalnexusConfig.MACHINES.IRON_SMELTER.maxExtract(), machineSync::dataChanged);
 
-		@Override
-		public int extractEnergy(int maxExtract, boolean simulate) {
-			int retval = super.extractEnergy(maxExtract, simulate);
-			if (!simulate && retval > 0) {
-				machineSync.dataChanged();
-			}
-			return retval;
-		}
-	};
-
-	public EnergyStorage getEnergyStorage() {
+	public ProcessEnergyStorage getEnergyStorage() {
 		return energyStorage;
 	}
 

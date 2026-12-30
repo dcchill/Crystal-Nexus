@@ -17,5 +17,13 @@
   "output": {
     "id": "minecraft:nether_star",
     "count": 1
+  },
+  "beam": {
+    "mode": "synthesis",
+    "base_ticks": 1000,
+    "energy_per_tick": 10240,
+    "min_magnets": 3,
+    "ring_required": true,
+    "coolant": 500
   }
 }

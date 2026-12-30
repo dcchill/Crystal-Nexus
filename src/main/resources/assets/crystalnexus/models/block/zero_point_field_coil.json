@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "crystalnexus:block/electromagnet",
+    "up": "crystalnexus:block/electromagnet",
+    "north": "crystalnexus:block/electromagnet_side_inv",
+    "south": "crystalnexus:block/electromagnet_side_inv",
+    "east": "crystalnexus:block/obsidrax_transformer_side",
+    "west": "crystalnexus:block/obsidrax_transformer_side",
+    "particle": "crystalnexus:block/obsidrax_transformer_side"
+  }
+}

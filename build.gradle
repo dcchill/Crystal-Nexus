@@ -48,7 +48,7 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
-            systemProperty 'neoforge.enabledGameTestNamespaces', project.findProperty('gameTestNamespace') ?: 'crystalnexus,crystalnexus_assembly,crystalnexus_upgrades,crystalnexus_plasma,crystalnexus_singularity,crystalnexus_zero,crystalnexus_water,crystalnexus_comet,crystalnexus_quarry,crystalnexus_conveyors,crystalnexus_routers,crystalnexus_processing'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.findProperty('gameTestNamespace') ?: 'crystalnexus,crystalnexus_assembly,crystalnexus_upgrades,crystalnexus_plasma,crystalnexus_singularity,crystalnexus_zero,crystalnexus_water,crystalnexus_comet,crystalnexus_quarry,crystalnexus_conveyors,crystalnexus_routers,crystalnexus_processing,crystalnexus_bootstrap,crystalnexus_industry,crystalnexus_plants,crystalnexus_nuclear,crystalnexus_components,crystalnexus_heavy,crystalnexus_cosmic,crystalnexus_transmutation_pattern,crystalnexus_factory,crystalnexus_fluid,crystalnexus_extraction,crystalnexus_completion'
         }
 
         configureEach {
@@ -77,6 +77,59 @@ sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 
 // Reuse the generator template in the namespace used by its focused GameTests.
 tasks.named('processResources') {
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_heavy/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_factory/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_fluid/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_extraction/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_completion/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/plasma_gen.nbt') {
+        into 'data/crystalnexus_factory/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure') {
+        include 'zero_point.nbt', 'solar_sim.nbt', 'heavenshatter_beam.nbt'
+        into 'data/crystalnexus_heavenshatter/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_cosmic/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/gravitational_array_new.nbt') {
+        into 'data/crystalnexus_cosmic/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/solar_sim.nbt') {
+        into 'data/crystalnexus_cosmic/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structures/zero_point.nbt') {
+        into 'data/crystalnexus_cosmic/structure'
+        rename { 'zero_point_commissioning.nbt' }
+    }
+    from('src/main/resources/data/crystalnexus/structures/zero_point_v2.nbt') {
+        into 'data/crystalnexus_cosmic/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_components/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_nuclear/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_plants/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_industry/structure'
+    }
+    from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
+        into 'data/crystalnexus_bootstrap/structure'
+    }
     from('src/main/resources/data/crystalnexus/structure/zero_point.nbt') {
         into 'data/crystalnexus_processing/structure'
     }

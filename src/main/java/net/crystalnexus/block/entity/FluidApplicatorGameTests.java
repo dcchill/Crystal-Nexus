@@ -196,10 +196,9 @@ public final class FluidApplicatorGameTests {
             h.getLevel().setBlockAndUpdate(pos, CrystalnexusModBlocks.PROCESSING_PRESS_MODULE.get().defaultBlockState());
             var press = (ProcessingModuleBlockEntity) h.getLevel().getBlockEntity(pos);
             belt(press).setItem(work, belt(first).getItem(work).copy());
-            press.setItem(0, new ItemStack(CrystalnexusModItems.CERAMIC_PLATE.get()));
             for (int i = 0; i < 20; i++) { press.energy().receiveEnergy(1000, false); tick(belt(press), 1); }
             h.assertTrue(belt(press).getItem(work).is(CrystalnexusModItems.CARBON_FIBER.get()) && press.material().isEmpty(),
-                "Pressing treated composite must consume a ceramic plate and produce carbon fiber");
+                "Pressing treated composite must produce carbon fiber without an additional material");
         } finally { manager.replaceRecipes(original); }
         h.succeed();
     }

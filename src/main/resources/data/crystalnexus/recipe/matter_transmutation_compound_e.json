@@ -29,5 +29,7 @@
   "output": {
     "id": "crystalnexus:compound_e",
     "count": 1
-  }
+  },
+  "energy_cost": 524288,
+  "duration": 180
 }

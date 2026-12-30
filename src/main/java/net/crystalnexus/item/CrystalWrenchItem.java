@@ -529,6 +529,8 @@ public class CrystalWrenchItem extends Item {
             belt.clearContent();
         }
 
+        net.crystalnexus.util.IndustrialHardwareState.preserve(blockEntity, blockItem);
+
         // Router contents are already packed in the item; onRemove must not drop them again.
         if (blockEntity instanceof ItemRouterBlockEntity router) router.clearContent();
 
@@ -574,6 +576,8 @@ public class CrystalWrenchItem extends Item {
 
             return false;
         }
+
+        if (block instanceof RegionalDepositBlock) return false;
 
         boolean hasBlockEntity =
                 level.getBlockEntity(pos) != null;

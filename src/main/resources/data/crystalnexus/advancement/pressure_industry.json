@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:hydraulic_research",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:ferrosteel_fluid_pump"
+    },
+    "title": {
+      "text": "Pressure Industry"
+    },
+    "description": {
+      "text": "Build a Ferrosteel Industrial Fluid Pump using hydraulic research."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:ferrosteel_fluid_pump"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

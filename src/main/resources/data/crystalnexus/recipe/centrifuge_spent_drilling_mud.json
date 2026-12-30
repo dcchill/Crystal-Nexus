@@ -1,0 +1,24 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "centrifuge",
+  "inputs": [
+    {
+      "fluid": "crystalnexus:spent_drilling_mud",
+      "amount": 1000
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "crystalnexus:drilling_mud",
+      "amount": 750
+    }
+  ],
+  "item_outputs": [
+    {
+      "id": "crystalnexus:drill_cuttings",
+      "count": 1
+    }
+  ],
+  "duration": 100,
+  "energy_cost": 8192
+}

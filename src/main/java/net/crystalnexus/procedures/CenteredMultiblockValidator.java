@@ -296,6 +296,7 @@ public final class CenteredMultiblockValidator {
 				if (blockEntity instanceof ReactorComputerBlockEntity) {
 					if (port instanceof MachineFluidInputBlockEntity input) input.bindController(pos);
 					if (port instanceof MachineEnergyOutputBlockEntity output) output.bindController(pos);
+					if (port instanceof net.crystalnexus.block.entity.MultiblockFluidOutputBlockEntity output) output.bindController(pos);
 				} else if (blockEntity instanceof net.crystalnexus.block.entity.ReactionChamberComputerBlockEntity
 						&& port instanceof MachineEnergyInputBlockEntity input) {
 					input.bindController(pos);

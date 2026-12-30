@@ -6,6 +6,8 @@ import java.util.List;
 
 import net.crystalnexus.network.payload.S2C_OreScanResult;
 import net.crystalnexus.util.OreTags;
+import net.crystalnexus.block.RegionalDepositBlock;
+import net.crystalnexus.block.entity.RegionalDepositBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -57,6 +59,13 @@ public class OreScannerRightclickedProcedure {
 		List<BlockPos> found = scanForOresSphereNearestFirst(level, sp.blockPosition(), RADIUS, MAX_FOUND, filter);
 
 		PacketDistributor.sendToPlayer(sp, new S2C_OreScanResult(found, DURATION_TICKS));
+        for (BlockPos pos : found) {
+            if (level.getBlockEntity(pos) instanceof RegionalDepositBlockEntity deposit) {
+                sp.displayClientMessage(Component.literal(String.format(java.util.Locale.ROOT, "Nearest deposit · %.0f blocks · %s",
+                    Math.sqrt(pos.distSqr(sp.blockPosition())), deposit.survey())), true);
+                break;
+            }
+        }
 		level.playSound(null, sp.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 0.9f, 1.2f);
 	}
 
@@ -142,6 +151,7 @@ public class OreScannerRightclickedProcedure {
 					if (dist2 > r2) continue; 
 
 					mp.set(x, y, z);
+                    if (!level.hasChunkAt(mp)) continue;
 					BlockState state = level.getBlockState(mp);
 					if (state.isAir()) continue;
 
@@ -166,8 +176,10 @@ public class OreScannerRightclickedProcedure {
 	}
 
 	private static boolean isOreBlock(BlockState state) {
+        if (state.getBlock() instanceof RegionalDepositBlock) return true;
 		if (state.is(OreTags.C_ORES)) return true;
 		var key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (key != null && key.getNamespace().equals("crystalnexus") && key.getPath().endsWith("_node")) return true;
 		return key != null && isOrePath(key.getPath());
 	}
 
@@ -190,6 +202,11 @@ public class OreScannerRightclickedProcedure {
 		if (key == null) return "";
 
 		String path = key.getPath(); 
+        if (key.getNamespace().equals("crystalnexus")) {
+            for (String suffix : List.of("_deposit", "_reservoir", "_node")) {
+                if (path.endsWith(suffix)) return path.substring(0, path.length() - suffix.length());
+            }
+        }
 		if (!isOrePath(path)) return "";
 
 		path = path.replace("deepslate_", "");

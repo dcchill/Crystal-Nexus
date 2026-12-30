@@ -75,6 +75,62 @@ final class DroneWork {
         }
         return a.failure("No matching items or destination is full");
     }
+    int inspectMaintenance(CompoundTag p) {
+        BlockPos pos = a.pos(p);
+        if (!a.loaded(pos) || d.owner == null) return a.failure("Machine unavailable or drone unowned");
+        if (!a.near(pos)) return a.navigate(Vec3.atCenterOf(pos).add(0, 1, 0), 3, p, false) == 2 ? 2 : -1;
+        if (!mayAccess(pos, side(p))) return a.failure("Machine access is denied by protection");
+        var machine = a.r.level().getBlockEntity(pos);
+        if (!net.crystalnexus.util.MachineMaintenance.supports(machine)) return a.failure("No serviceable machine at destination");
+        return a.condition(net.crystalnexus.util.MachineMaintenance.warning(machine));
+    }
+
+    int serviceMachine(CompoundTag p) {
+        int inspection = inspectMaintenance(p);
+        if (inspection != 0) return inspection;
+        if (!canWork(256) || d.battery.extractEnergy(256, true) != 256) return a.failure("Insufficient battery for servicing");
+        var machine = a.r.level().getBlockEntity(a.pos(p));
+        for (int slot = 0; slot < d.inventory.getSlots(); slot++) {
+            if (!d.inventory.getStackInSlot(slot).is(net.crystalnexus.init.CrystalnexusModItems.MAINTENANCE_KIT.get())
+                || d.inventory.extractItem(slot, 1, true).isEmpty()) continue;
+            if (!net.crystalnexus.util.MachineMaintenance.service(machine)) return 1;
+            d.inventory.extractItem(slot, 1, false);
+            d.battery.extractEnergy(256, false);
+            d.status = "Machine serviced";
+            return 0;
+        }
+        return a.failure("Maintenance Kit required in drone cargo");
+    }
+
+    int inspectFluidFlow(CompoundTag p) {
+        BlockPos pos = a.pos(p);
+        if (!a.loaded(pos) || d.owner == null) return a.failure("Fluid hardware unavailable or drone unowned");
+        if (!a.near(pos)) return a.navigate(Vec3.atCenterOf(pos).add(0, 1, 0), 3, p, false) == 2 ? 2 : -1;
+        if (!mayAccess(pos, side(p))) return a.failure("Fluid hardware access is denied by protection");
+        var machine = a.r.level().getBlockEntity(pos);
+        if (machine instanceof net.crystalnexus.block.entity.PipeStraightBlockEntity pipe)
+            return a.number(pipe.flowLastSecond(), p);
+        if (machine instanceof net.crystalnexus.block.entity.IndustrialFluidPumpBlockEntity pump)
+            return a.number(pump.flowLastSecond(), p);
+        return a.failure("No metered fluid hardware at destination");
+    }
+
+    int setPumpRate(CompoundTag p) {
+        BlockPos pos = a.pos(p);
+        if (!a.loaded(pos) || d.owner == null) return a.failure("Pump unavailable or drone unowned");
+        if (!a.near(pos)) return a.navigate(Vec3.atCenterOf(pos).add(0, 1, 0), 3, p, false) == 2 ? 2 : -1;
+        if (!mayAccess(pos, side(p))) return a.failure("Pump access is denied by protection");
+        if (!(a.r.level().getBlockEntity(pos) instanceof net.crystalnexus.block.entity.IndustrialFluidPumpBlockEntity pump))
+            return a.failure("No industrial fluid pump at destination");
+        double requested = p.getDouble("value");
+        if (!Double.isFinite(requested) || requested != (int) requested) return a.failure("Invalid pump flow rate");
+        if (pump.rate() == (int) requested) return 0;
+        if (!canWork(20) || d.battery.extractEnergy(20, true) != 20) return a.failure("Insufficient battery");
+        if (!pump.setRate((int) requested)) return a.failure("Rate is unavailable on this pump tier");
+        d.battery.extractEnergy(20, false);
+        return 0;
+    }
+
     private void stash(ItemStack stack) {
         if (stack.isEmpty()) return;
         ItemStack remainder = ItemHandlerHelper.insertItemStacked(d.inventory, stack, false);

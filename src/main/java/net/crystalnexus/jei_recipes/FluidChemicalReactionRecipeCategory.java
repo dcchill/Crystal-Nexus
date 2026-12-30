@@ -20,20 +20,29 @@ import java.util.Arrays;
 
 public class FluidChemicalReactionRecipeCategory implements IRecipeCategory<FluidChemicalReactionRecipe> {
     public static final ResourceLocation UID = ResourceLocation.parse("crystalnexus:fluid_chemical_reaction");
+    public static final ResourceLocation WASHING_UID = ResourceLocation.parse("crystalnexus:ore_washing");
     private static final ResourceLocation TEXTURE = ResourceLocation.parse("crystalnexus:textures/screens/fluid_chemical_reaction_chamber_jei.png");
     private final IDrawable background;
     private final IDrawable icon;
+    private final boolean washing;
 
     public FluidChemicalReactionRecipeCategory(IGuiHelper helper) {
+        this(helper, false);
+    }
+
+    public FluidChemicalReactionRecipeCategory(IGuiHelper helper, boolean washing) {
+        this.washing = washing;
         background = helper.createDrawable(TEXTURE, 0, 0, 176, 80);
         icon = helper.createDrawableIngredient(VanillaTypes.ITEM_STACK,
-            new ItemStack(CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER.get()));
+            new ItemStack(washing ? CrystalnexusModBlocks.ORE_WASHER.get() : CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER.get()));
     }
 
     @Override public mezz.jei.api.recipe.RecipeType<FluidChemicalReactionRecipe> getRecipeType() {
-        return CrystalnexusModJeiPlugin.FluidChemicalReaction_Type;
+        return washing ? CrystalnexusModJeiPlugin.OreWashing_Type : CrystalnexusModJeiPlugin.FluidChemicalReaction_Type;
     }
-    @Override public Component getTitle() { return Component.literal("Fluid Chemical Reaction"); }
+    @Override public Component getTitle() {
+        return washing ? Component.translatable("jei.crystalnexus.ore_washing") : Component.literal("Fluid Chemical Reaction");
+    }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return background.getWidth(); }
     @Override public int getHeight() { return background.getHeight(); }
@@ -55,7 +64,12 @@ public class FluidChemicalReactionRecipeCategory implements IRecipeCategory<Flui
         recipe.fluidOutput().ifPresent(output -> builder.addSlot(RecipeIngredientRole.OUTPUT, 115, 26)
             .setFluidRenderer(output.amount(), false, 16, 34)
             .addIngredient(NeoForgeTypes.FLUID_STACK, output.stack()));
-        recipe.itemOutput().ifPresent(output -> builder.addSlot(RecipeIngredientRole.OUTPUT, 115, 64)
-            .addItemStack(output));
+        recipe.itemOutput().ifPresent(output -> {
+            var slot = builder.addSlot(RecipeIngredientRole.OUTPUT, 115, 64).addItemStack(output);
+            if (recipe.itemOutputChance() < 1f) {
+                slot.addTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable(
+                    "jei.crystalnexus.byproduct_chance", Math.round(recipe.itemOutputChance() * 100))));
+            }
+        });
     }
 }

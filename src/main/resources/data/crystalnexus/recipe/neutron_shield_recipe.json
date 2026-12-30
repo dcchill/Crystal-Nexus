@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "fcf",
+    "crc",
+    "fcf"
+  ],
+  "key": {
+    "f": {
+      "item": "crystalnexus:ferrosteel_sheet"
+    },
+    "c": {
+      "item": "crystalnexus:reinforced_concrete"
+    },
+    "r": {
+      "item": "crystalnexus:nuclear_safety_report"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:neutron_shield",
+    "count": 8
+  }
+}

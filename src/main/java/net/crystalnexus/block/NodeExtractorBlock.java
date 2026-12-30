@@ -147,6 +147,14 @@ public class NodeExtractorBlock extends Block implements SimpleWaterloggedBlock,
 				: (BlockEntityTicker<T>) (BlockEntityTicker<NodeExtractorBlockEntity>) NodeExtractorBlockEntity::tick;
 	}
 
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof NodeExtractorBlockEntity machine && stack.is(net.minecraft.world.item.Items.PAPER))
+            return machine.drilling().usePaper(stack, level, player);
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
+    }
+
 	@Override
 	public InteractionResult useWithoutItem(BlockState blockstate, Level world, BlockPos pos, Player entity, BlockHitResult hit) {
 		super.useWithoutItem(blockstate, world, pos, entity, hit);

@@ -43,6 +43,7 @@ public final class MachineRecipeTransfers {
         add(registration, ChemicalReactionChamberGUIMenu.class, CrystalnexusModMenus.CHEMICAL_REACTION_CHAMBER_GUI.get(), ChemicalReaction_Type, 0, 1, 2);
         add(registration, FluidChemicalReactionChamberGUIMenu.class, CrystalnexusModMenus.FLUID_CHEMICAL_REACTION_CHAMBER_GUI.get(), FluidChemicalReaction_Type,
             recipe -> IntStream.range(0, 2).filter(i -> recipe.itemInput(i).isPresent()).toArray());
+        add(registration, FluidChemicalReactionChamberGUIMenu.class, CrystalnexusModMenus.FLUID_CHEMICAL_REACTION_CHAMBER_GUI.get(), OreWashing_Type, 0);
         add(registration, CryogenicFlashFreezerMenu.class, CrystalnexusModMenus.CRYOGENIC_FLASH_FREEZER.get(), CryogenicFlashFreezer_Type, 0);
         add(registration, RefineryMenu.class, CrystalnexusModMenus.REFINERY_GUI.get(), Refining_Type, 0);
         add(registration, InverterGuiMenu.class, CrystalnexusModMenus.INVERTER_GUI.get(), InverterJei_Type, 0);
@@ -78,7 +79,14 @@ public final class MachineRecipeTransfers {
             @Override public Class<C> getContainerClass() { return menuClass; }
             @Override public Optional<MenuType<C>> getMenuType() { return Optional.of(menuType); }
             @Override public RecipeType<R> getRecipeType() { return recipeType; }
-            @Override public boolean canHandle(C menu, R recipe) { return true; }
+            @Override public boolean canHandle(C menu, R recipe) {
+                if (menu instanceof FluidChemicalReactionChamberGUIMenu fluidMenu) {
+                    var chamber = fluidMenu.chamber();
+                    return chamber != null && (chamber.getBlockState().getBlock() instanceof net.crystalnexus.block.OreWasherBlock)
+                        == recipeType.equals(OreWashing_Type);
+                }
+                return true;
+            }
             @Override public List<Slot> getRecipeSlots(C menu, R recipe) {
                 return Arrays.stream(inputs.apply(recipe)).mapToObj(menu.slots::get).toList();
             }
@@ -94,6 +102,7 @@ public final class MachineRecipeTransfers {
             @Override public RecipeType<R> getRecipeType() { return recipeType; }
             @Override public IRecipeTransferError transferRecipe(C menu, R recipe, IRecipeSlotsView slots,
                     Player player, boolean maxTransfer, boolean doTransfer) {
+                if (!info.canHandle(menu, recipe)) return helper.createInternalError();
                 var itemSlots = slots.getSlotViews().stream().filter(slot ->
                     slot.getRole() != RecipeIngredientRole.INPUT || slot.getIngredients(NeoForgeTypes.FLUID_STACK).findAny().isEmpty()).toList();
                 if (itemSlots.stream().noneMatch(slot -> slot.getRole() == RecipeIngredientRole.INPUT

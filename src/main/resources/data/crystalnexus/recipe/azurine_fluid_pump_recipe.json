@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "prp",
+    "ifc",
+    "prp"
+  ],
+  "key": {
+    "p": {
+      "item": "crystalnexus:pipe_straight"
+    },
+    "r": {
+      "item": "crystalnexus:synthetic_rubber"
+    },
+    "i": {
+      "item": "crystalnexus:azurine_impeller_pump"
+    },
+    "f": {
+      "item": "crystalnexus:azurine_machine_frame"
+    },
+    "c": {
+      "item": "crystalnexus:carbon_chip"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:azurine_fluid_pump",
+    "count": 1
+  }
+}

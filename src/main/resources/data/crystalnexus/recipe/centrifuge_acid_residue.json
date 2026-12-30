@@ -1,0 +1,28 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "centrifuge",
+  "inputs": [
+    {
+      "fluid": "crystalnexus:acidic_slurry",
+      "amount": 1000
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "crystalnexus:sulfuric_acid",
+      "amount": 500
+    }
+  ],
+  "item_outputs": [
+    {
+      "id": "crystalnexus:sulfur_dust",
+      "count": 1
+    },
+    {
+      "id": "minecraft:clay_ball",
+      "count": 2
+    }
+  ],
+  "duration": 100,
+  "energy_cost": 16384
+}

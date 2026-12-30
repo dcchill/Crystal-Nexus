@@ -209,16 +209,16 @@ public final class MachineUpgradeStackGameTests {
                 .setValue(net.crystalnexus.block.CrystalCrusherBlock.BLOCKSTATE, 2));
         CrystalCrusherBlockEntity crusher = helper.getBlockEntity(pos);
         crusher.setItem(2, new ItemStack(CrystalnexusModItems.PARALLELIZATION_CHIP.get(), 2));
-        var input = new ItemStack(net.minecraft.world.item.Items.IRON_ORE, 4);
+        var input = new ItemStack(net.minecraft.world.item.Items.COAL, 4);
         var result = net.crystalnexus.util.CrushingRecipeSupport.findResult(helper.getLevel(), input,
                 net.crystalnexus.processing.MachineTier.CRYSTAL);
-        helper.assertTrue(!result.isEmpty(), "Crusher test requires an iron ore recipe");
+        helper.assertTrue(!result.isEmpty(), "Crusher test requires the bundled coal crushing recipe");
         for (int mode = 0; mode < 3; mode++) {
             crusher.setItem(0, input.copy());
             crusher.setItem(1, mode == 1 ? result.copyWithCount(result.getMaxStackSize() - result.getCount()) : ItemStack.EMPTY);
             var energy = crusher.getEnergyStorage();
             while (energy.extractEnergy(Integer.MAX_VALUE, false) > 0) {}
-            int perCraft = Math.min(4096, net.crystalnexus.config.CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.maxExtract());
+            int perCraft = 4096;
             int budget = mode == 2 ? perCraft : 4 * perCraft;
             while (energy.getEnergyStored() < budget && energy.receiveEnergy(budget - energy.getEnergyStored(), false) > 0) {}
             helper.assertTrue(energy.getEnergyStored() == budget, "Test energy budget must fit the machine capacity");

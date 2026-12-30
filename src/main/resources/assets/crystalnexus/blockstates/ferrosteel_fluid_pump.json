@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crystalnexus:block/ferrosteel_fluid_pump"
+    },
+    "facing=east": {
+      "model": "crystalnexus:block/ferrosteel_fluid_pump",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crystalnexus:block/ferrosteel_fluid_pump",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crystalnexus:block/ferrosteel_fluid_pump",
+      "y": 270
+    }
+  }
+}

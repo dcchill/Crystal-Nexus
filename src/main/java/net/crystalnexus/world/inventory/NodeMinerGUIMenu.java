@@ -116,7 +116,7 @@ public class NodeMinerGUIMenu extends AbstractContainerMenu implements Crystalne
 
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return stack.is(ItemTags.create(ResourceLocation.parse("crystalnexus:machine_upgrades")));
+				return net.crystalnexus.util.MachineUpgradeHelper.isMachineUpgrade(stack) || stack.getItem() instanceof net.crystalnexus.item.ExtractionHeadItem;
 			}
 		}));
 		for (int si = 0; si < 3; ++si)
@@ -150,7 +150,7 @@ public class NodeMinerGUIMenu extends AbstractContainerMenu implements Crystalne
 				if (!this.moveItemStackTo(itemstack1, 4, this.slots.size(), true))
 					return ItemStack.EMPTY;
 				slot.onQuickCraft(itemstack1, itemstack);
-			} else if (net.crystalnexus.util.MachineUpgradeHelper.isStackableUpgrade(itemstack1)) {
+			} else if (net.crystalnexus.util.MachineUpgradeHelper.isMachineUpgrade(itemstack1) || itemstack1.getItem() instanceof net.crystalnexus.item.ExtractionHeadItem) {
 				if (!this.moveItemStackTo(itemstack1, 3, 4, false)) return ItemStack.EMPTY;
 			} else if (!this.moveItemStackTo(itemstack1, 0, 4, false)) {
 				if (index < 4 + 27) {

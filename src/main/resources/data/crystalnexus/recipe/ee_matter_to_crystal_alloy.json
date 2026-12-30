@@ -1,16 +1,44 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "aa",
-    "a "
-  ],
-  "key": {
-    "a": {
+  "type": "crystalnexus:matter_transmutation",
+  "ingredients": [
+    {
       "item": "crystalnexus:ee_matter"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "item": "crystalnexus:ancient_crystal"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
     }
-  },
-  "result": {
+  ],
+  "integers": [
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "energy_cost": 262144,
+  "duration": 160,
+  "output": {
     "id": "crystalnexus:crystalized_alloy",
     "count": 12
   }

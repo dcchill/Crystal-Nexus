@@ -1,0 +1,14 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "crystalnexus:radioactive_slurry",
+    "amount": 250
+  },
+  "item_input_1": {
+    "item": "minecraft:glass"
+  },
+  "item_output": {
+    "id": "crystalnexus:vitrified_nuclear_waste",
+    "count": 1
+  }
+}

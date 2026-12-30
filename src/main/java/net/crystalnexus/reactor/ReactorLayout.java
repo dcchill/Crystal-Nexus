@@ -40,6 +40,8 @@ public final class ReactorLayout {
 	private final List<BlockPos> itemInputData;
 	private final List<BlockPos> itemOutputData;
 	private final List<BlockPos> wasteOutputData;
+	private final List<BlockPos> hotCoolantOutputData;
+	private final List<BlockPos> fluxOutputData;
 	private final BlockPos minBounds;
 	private final BlockPos maxBounds;
 
@@ -47,7 +49,7 @@ public final class ReactorLayout {
 			double outputMultiplier, double heatMultiplier, double fuelEfficiency, int hash,
 			List<FuelColumn> fuelColumnData, List<FuelRod> fuelRodData,
 			List<BlockPos> energyOutputData, List<BlockPos> fluidInputData,
-			List<BlockPos> itemInputData, List<BlockPos> itemOutputData, List<BlockPos> wasteOutputData,
+			List<BlockPos> itemInputData, List<BlockPos> itemOutputData, List<BlockPos> wasteOutputData, List<BlockPos> hotCoolantOutputData, List<BlockPos> fluxOutputData,
 			BlockPos minBounds, BlockPos maxBounds) {
 		this.valid = valid;
 		this.reason = reason;
@@ -68,13 +70,15 @@ public final class ReactorLayout {
 		this.itemInputData = List.copyOf(itemInputData);
 		this.itemOutputData = List.copyOf(itemOutputData);
 		this.wasteOutputData = List.copyOf(wasteOutputData);
+		this.hotCoolantOutputData = List.copyOf(hotCoolantOutputData);
+		this.fluxOutputData = List.copyOf(fluxOutputData);
 		this.minBounds = minBounds.immutable();
 		this.maxBounds = maxBounds.immutable();
 	}
 
 	public static ReactorLayout invalid(String reason) {
 		return new ReactorLayout(false, reason, 0, 0, 0, 0, 0, 0, 0, 1, 0,
-			List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), BlockPos.ZERO, BlockPos.ZERO);
+			List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), BlockPos.ZERO, BlockPos.ZERO);
 	}
 
 	public static ReactorLayout analyze(BlockGetter world, BlockPos center, int radius) {
@@ -97,6 +101,8 @@ public final class ReactorLayout {
 		List<BlockPos> itemInputs = new java.util.ArrayList<>();
 		List<BlockPos> itemOutputs = new java.util.ArrayList<>();
 		List<BlockPos> wasteOutputs = new java.util.ArrayList<>();
+		List<BlockPos> hotCoolantOutputs = new java.util.ArrayList<>();
+		List<BlockPos> fluxOutputs = new java.util.ArrayList<>();
 		for (BlockPos cursor : BlockPos.betweenClosed(minBounds, maxBounds)) {
 			if (!isShellPosition(cursor, minBounds, maxBounds)) continue;
 			Block block = world.getBlockState(cursor).getBlock();
@@ -106,6 +112,10 @@ public final class ReactorLayout {
 			else if (block == CrystalnexusModBlocks.MULTIBLOCK_ITEM_INPUT.get()) itemInputs.add(pos);
 			else if (block == CrystalnexusModBlocks.MULTIBLOCK_ITEM_OUTPUT.get()) itemOutputs.add(pos);
 			else if (block == CrystalnexusModBlocks.REACTOR_WASTE_OUTPUT.get()) wasteOutputs.add(pos);
+			else if (block == CrystalnexusModBlocks.MULTIBLOCK_FLUID_OUTPUT.get()) {
+				if (pos.getY() == maxBounds.getY()) fluxOutputs.add(pos);
+				else hotCoolantOutputs.add(pos);
+			}
 		}
 		for (int x = minBounds.getX() + 1; x < maxBounds.getX(); x++) {
 			for (int y = minBounds.getY() + 1; y < maxBounds.getY(); y++) {
@@ -207,7 +217,7 @@ public final class ReactorLayout {
 			fuelColumnData.values().stream().toList(), fuelRodData.stream()
 				.sorted(java.util.Comparator.comparingInt((FuelRod rod) -> rod.pos().getY())
 					.thenComparingInt(rod -> rod.pos().getZ()).thenComparingInt(rod -> rod.pos().getX())).toList(),
-			energyOutputs, fluidInputs, itemInputs, itemOutputs, wasteOutputs, minBounds, maxBounds);
+			energyOutputs, fluidInputs, itemInputs, itemOutputs, wasteOutputs, hotCoolantOutputs, fluxOutputs, minBounds, maxBounds);
 	}
 
 	public List<FuelRod> fuelRods() { return fuelRodData; }
@@ -216,6 +226,8 @@ public final class ReactorLayout {
 	public List<BlockPos> itemInputs() { return itemInputData; }
 	public List<BlockPos> itemOutputs() { return itemOutputData; }
 	public List<BlockPos> wasteOutputs() { return wasteOutputData; }
+	public List<BlockPos> hotCoolantOutputs() { return hotCoolantOutputData; }
+	public List<BlockPos> fluxOutputs() { return fluxOutputData; }
 	public BlockPos minBounds() { return minBounds; }
 	public BlockPos maxBounds() { return maxBounds; }
 

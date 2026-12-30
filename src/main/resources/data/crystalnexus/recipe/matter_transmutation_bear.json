@@ -40,5 +40,7 @@
   "output": {
     "id": "crystalnexus:bear",
     "count": 1
-  }
+  },
+  "energy_cost": 256000000,
+  "duration": 800
 }

@@ -35,6 +35,14 @@
       },
       "time": 40,
       "energy_per_tick": 80
+    },
+    {
+      "module": "assemble",
+      "time": 80,
+      "energy_per_tick": 160,
+      "ingredient": {
+        "item": "crystalnexus:carbon_chip"
+      }
     }
   ],
   "result": {

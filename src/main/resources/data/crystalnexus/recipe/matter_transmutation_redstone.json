@@ -31,5 +31,7 @@
   "output": {
     "id": "minecraft:redstone",
     "count": 16
-  }
+  },
+  "energy_cost": 65536,
+  "duration": 100
 }

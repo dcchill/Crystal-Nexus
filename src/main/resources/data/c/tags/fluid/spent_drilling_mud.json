@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "crystalnexus:spent_drilling_mud",
+    "crystalnexus:flowing_spent_drilling_mud"
+  ]
+}

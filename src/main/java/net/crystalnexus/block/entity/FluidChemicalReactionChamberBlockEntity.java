@@ -3,6 +3,7 @@ package net.crystalnexus.block.entity;
 import io.netty.buffer.Unpooled;
 import net.crystalnexus.config.CrystalnexusConfig;
 import net.crystalnexus.init.CrystalnexusModBlockEntities;
+import net.crystalnexus.init.CrystalnexusModFluids;
 import net.crystalnexus.procedures.FluidChemicalReactionChamberOnTickUpdateProcedure;
 import net.crystalnexus.world.inventory.FluidChemicalReactionChamberGUIMenu;
 import net.minecraft.core.BlockPos;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -88,8 +89,8 @@ public class FluidChemicalReactionChamberBlockEntity extends RandomizableContain
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider provider) { return saveWithFullMetadata(provider); }
     @Override public int getContainerSize() { return stacks.size(); }
     @Override public boolean isEmpty() { return stacks.stream().allMatch(ItemStack::isEmpty); }
-    @Override public Component getDefaultName() { return Component.literal("fluid_chemical_reaction_chamber"); }
-    @Override public Component getDisplayName() { return Component.literal("Fluid Chemical Reaction Chamber"); }
+    @Override public Component getDefaultName() { return Component.translatable(getBlockState().getBlock().getDescriptionId()); }
+    @Override public Component getDisplayName() { return getDefaultName(); }
     @Override protected NonNullList<ItemStack> getItems() { return stacks; }
     @Override protected void setItems(NonNullList<ItemStack> stacks) { this.stacks = stacks; }
     @Override public int getMaxStackSize() { return 64; }
@@ -108,27 +109,17 @@ public class FluidChemicalReactionChamberBlockEntity extends RandomizableContain
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction side) { return canPlaceItem(slot, stack); }
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) { return slot == 2; }
 
-    private final EnergyStorage energyStorage = new EnergyStorage(
+    private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this,
         net.crystalnexus.util.MachineUpgradeHelper.parallelEnergyCapacity(getBlockState(),
             CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.capacity(), 4096),
         CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.maxReceive(),
-        CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.maxExtract(), 0) {
-        @Override public int receiveEnergy(int amount, boolean simulate) {
-            int received = super.receiveEnergy(amount, simulate);
-            if (!simulate && received > 0) changed();
-            return received;
-        }
-        @Override public int extractEnergy(int amount, boolean simulate) {
-            int extracted = super.extractEnergy(amount, simulate);
-            if (!simulate && extracted > 0) changed();
-            return extracted;
-        }
-        private void changed() {
-            setChanged();
-            if (level != null && level.getGameTime() % 5 == 0)
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
-        }
-    };
+        CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.maxExtract(), this::energyChanged);
+
+    private void energyChanged() {
+        setChanged();
+        if (level != null && level.getGameTime() % 5 == 0)
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
 
     private final IFluidHandler fluidHandler = new IFluidHandler() {
         @Override public int getTanks() { return tanks.length; }
@@ -150,8 +141,8 @@ public class FluidChemicalReactionChamberBlockEntity extends RandomizableContain
         @Override public FluidStack drain(int amount, FluidAction action) { return tanks[2].drain(amount, action); }
     };
 
-    public EnergyStorage getEnergyStorage() { return energyStorage; }
+    public ProcessEnergyStorage getEnergyStorage() { return energyStorage; }
     public FluidTank getTank(int index) { return tanks[index]; }
     public IFluidHandler getFluidHandler() { return fluidHandler; }
-    public void purge(int tank) { if (tank >= 0 && tank < tanks.length) tanks[tank].setFluid(FluidStack.EMPTY); }
+    public void purge(int tank) { if (tank >= 0 && tank < tanks.length && !tanks[tank].getFluid().is(CrystalnexusModFluids.RADIOACTIVE_SLURRY.get())) tanks[tank].setFluid(FluidStack.EMPTY); }
 }

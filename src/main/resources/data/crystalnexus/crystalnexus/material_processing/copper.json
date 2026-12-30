@@ -1,0 +1,15 @@
+{
+  "primary_material": "c:copper",
+  "reagent": {
+    "fluid": "crystalnexus:sulfuric_acid",
+    "amount": 100
+  },
+  "crusher_multiplier": 2,
+  "advanced_multiplier": 3,
+  "secondary_output": {
+    "item": "crystalnexus:sulfur_dust",
+    "count": 1,
+    "chance": 0.5
+  },
+  "minimum_machine_tier": 1
+}

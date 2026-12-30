@@ -10,7 +10,7 @@ public enum DroneNode {
     WAIT_UNTIL_ARRIVED, MAINTAIN_DISTANCE,
     RECALL_DRONE, RECALL_TO_PLAYER, RECALL_TO_HOME, IS_RECALLING, ON_RECALL_COMPLETE, RESUME_PREVIOUS_TASK,
     DETECT_ENTITY, DETECT_BLOCK, FIND_NEAREST_MATCHING_BLOCK, INVENTORY_FULL, INVENTORY_EMPTY,
-    BATTERY_LEVEL, FLUID_TANK_LEVEL, TARGET_DISTANCE, IS_PLAYER_NEARBY, IS_UNDER_ATTACK, HAS_LINE_OF_SIGHT,
+    BATTERY_LEVEL, FLUID_TANK_LEVEL, MACHINE_NEEDS_SERVICE, SERVICE_MACHINE(DroneMode.TRANSPORT), FLUID_FLOW, SET_PUMP_RATE(DroneMode.FLUID_TRANSPORT), TARGET_DISTANCE, IS_PLAYER_NEARBY, IS_UNDER_ATTACK, HAS_LINE_OF_SIGHT,
     EXTRACT_ITEMS(DroneMode.TRANSPORT), INSERT_ITEMS(DroneMode.TRANSPORT), FILTER_ITEMS(DroneMode.TRANSPORT),
     SET_TRANSFER_AMOUNT(DroneMode.TRANSPORT), COLLECT_DROPPED_ITEMS, DROP_ITEMS(DroneMode.TRANSPORT),
     FIND_INVENTORY(DroneMode.TRANSPORT), WAIT_UNTIL_INVENTORY_AVAILABLE(DroneMode.TRANSPORT),
@@ -40,7 +40,7 @@ public enum DroneNode {
     public final DroneMode mode;
     DroneNode() { mode = null; }
     DroneNode(DroneMode mode) { this.mode = mode; }
-    public boolean available(DroneMode current) { return mode == null || mode == current || current == DroneMode.BUILDER && this == EXTRACT_ITEMS || current == DroneMode.TRANSPORT && mode == DroneMode.COURIER; }
+    public boolean available(DroneMode current) { return mode == null || mode == current || current == DroneMode.BUILDER && (this == EXTRACT_ITEMS || this == SERVICE_MACHINE) || current == DroneMode.TRANSPORT && mode == DroneMode.COURIER; }
     public String id() { return "crystalnexus:drone/" + name().toLowerCase(Locale.ROOT); }
     public String label() {
         StringBuilder s = new StringBuilder();
@@ -81,11 +81,13 @@ public enum DroneNode {
             case PATROL -> { var points = new net.minecraft.nbt.ListTag(); points.add(new net.minecraft.nbt.IntArrayTag(new int[]{0,64,0})); p.put("waypoints", points); }
             case LOAD_BLUEPRINT -> { var blocks = new net.minecraft.nbt.ListTag(); var block = new CompoundTag(); block.putIntArray("offset",new int[]{0,0,0}); block.putString("item","minecraft:stone"); blocks.add(block); p.put("blocks",blocks); }
             case BATTERY_LEVEL, FLUID_TANK_LEVEL, TARGET_HEALTH, DRONE_HEALTH, TARGET_DISTANCE, DISTANCE_TO_TARGET, CHECK_TANK_CAPACITY -> { p.putDouble("value",50); p.putString("operator",">="); }
+            case FLUID_FLOW -> { p.putDouble("value", 1_000); p.putString("operator", "<"); }
+            case SET_PUMP_RATE -> p.putDouble("value", 1_250);
             case SKIP_UNBREAKABLE_BLOCKS -> p.putBoolean("enabled",true);
             default -> {}
         }
         switch (this) {
-            case MINE_BLOCK, PLACE_BLOCK, REPLACE_BLOCK, EXTRACT_ITEMS, INSERT_ITEMS, EXTRACT_FLUID, INSERT_FLUID, RETRIEVE_REQUESTED_ITEMS -> p.putBoolean("useSelected",true);
+            case MINE_BLOCK, PLACE_BLOCK, REPLACE_BLOCK, EXTRACT_ITEMS, INSERT_ITEMS, EXTRACT_FLUID, INSERT_FLUID, RETRIEVE_REQUESTED_ITEMS, MACHINE_NEEDS_SERVICE, SERVICE_MACHINE, FLUID_FLOW, SET_PUMP_RATE -> p.putBoolean("useSelected",true);
             case FOLLOW_PLAYER, GO_TO_POSITION, GO_TO_BLOCK, GO_TO_ENTITY, PATROL, MAINTAIN_DISTANCE -> p.putDouble("speed",1);
             default -> {}
         }

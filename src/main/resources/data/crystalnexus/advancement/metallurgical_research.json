@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:geotechnical_research",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:metallurgical_research_report"
+    },
+    "title": {
+      "text": "Metallurgical Research"
+    },
+    "description": {
+      "text": "Analyze a geological report and a Ferrosteel sample."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:metallurgical_research_report"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

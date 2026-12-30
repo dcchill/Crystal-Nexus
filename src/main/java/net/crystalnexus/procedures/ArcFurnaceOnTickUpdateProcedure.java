@@ -30,7 +30,11 @@ public final class ArcFurnaceOnTickUpdateProcedure {
 			sync(level, pos, furnace);
 			return false;
 		}
-		var upgrade = MachineUpgradeHelper.upgrades(furnace, 3, 4);
+        if (net.crystalnexus.util.MachineMaintenance.due(furnace)) {
+            setActive(level, pos, furnace, false);
+            return false;
+        }
+        var upgrade = MachineUpgradeHelper.upgrades(furnace, 3, 4);
 		MachineTier tier = MachineTier.from(level.getBlockState(pos));
 		double baseTime = MachineUpgradeHelper.processingTime(upgrade, 100, 75, 50);
 		double cookTime = Math.max(1, Math.ceil(tier.processingTime(MachineUpgradeHelper.cookTime(upgrade, baseTime))

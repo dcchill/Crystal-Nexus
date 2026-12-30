@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pmp",
+    "bfb",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/ferrosteel"
+    },
+    "m": {
+      "item": "crystalnexus:ferrosteel_electric_motor"
+    },
+    "b": {
+      "item": "crystalnexus:ferrosteel_bearing"
+    },
+    "f": {
+      "item": "crystalnexus:ferrosteel_machine_frame"
+    },
+    "c": {
+      "item": "crystalnexus:omega_chip"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:industrial_centrifuge",
+    "count": 1
+  }
+}

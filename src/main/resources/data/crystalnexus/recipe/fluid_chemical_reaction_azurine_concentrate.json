@@ -1,0 +1,19 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "crystalnexus:sulfur_dioxide",
+    "amount": 100
+  },
+  "fluid_input_2": {
+    "fluid": "minecraft:water",
+    "amount": 200
+  },
+  "item_input_1": {
+    "item": "crystalnexus:azurine_dust"
+  },
+  "item_input_1_count": 4,
+  "item_output": {
+    "id": "crystalnexus:azurine_concentrate",
+    "count": 1
+  }
+}

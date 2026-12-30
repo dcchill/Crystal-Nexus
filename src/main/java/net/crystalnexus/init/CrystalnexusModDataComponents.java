@@ -16,5 +16,10 @@ public final class CrystalnexusModDataComponents {
             .persistent(ResourceLocation.CODEC)
             .networkSynchronized(ResourceLocation.STREAM_CODEC));
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> SPENT_FUEL_ORIGIN =
+        REGISTRY.registerComponentType("spent_fuel_origin", builder -> builder
+            .persistent(ResourceLocation.CODEC)
+            .networkSynchronized(ResourceLocation.STREAM_CODEC));
+
     private CrystalnexusModDataComponents() {}
 }

@@ -16,6 +16,8 @@ public final class DepotCraftingEvents {
     public static void onServerTick(ServerTickEvent.Post event) {
         for (var player : event.getServer().getPlayerList().getPlayers()) {
             DepotSavedData depot = DepotSavedData.get(player);
+            if (event.getServer().getTickCount() % net.crystalnexus.automation.DepotStockController.CHECK_INTERVAL == 0)
+                net.crystalnexus.automation.DepotStockController.evaluate(player, depot);
             int processors = DepotNetwork.craftingProcessorCount(player);
             if (processors <= 0) continue;
             for (DepotSavedData.CraftingJob job : depot.getCraftingJobs()) {

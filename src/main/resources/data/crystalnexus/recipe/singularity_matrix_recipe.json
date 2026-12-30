@@ -40,5 +40,7 @@
   "output": {
     "id": "crystalnexus:singularity_matrix",
     "count": 1
-  }
+  },
+  "energy_cost": 4194304,
+  "duration": 300
 }

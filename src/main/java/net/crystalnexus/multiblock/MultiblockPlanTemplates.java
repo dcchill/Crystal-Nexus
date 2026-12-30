@@ -27,7 +27,7 @@ import java.util.Map;
 
 public final class MultiblockPlanTemplates {
     private static final Map<Block, ResourceLocation> TEMPLATES = Map.ofEntries(
-        Map.entry(CrystalnexusModBlocks.ZERO_POINT.get(), id("zero_point")),
+        Map.entry(CrystalnexusModBlocks.ZERO_POINT.get(), id(ZeroPointLayout.TEMPLATE)),
         Map.entry(CrystalnexusModBlocks.COMET_FORGE_CONTROLLER.get(), id("comet_forge")),
         Map.entry(CrystalnexusModBlocks.HEAVENSHATTER_BEAM_CONTROLLER.get(), id("heavenshatter_beam")),
         Map.entry(CrystalnexusModBlocks.GRAVITATIONAL_ARRAY_CONTROLLER.get(), id("gravitational_array_new")),
@@ -35,6 +35,8 @@ public final class MultiblockPlanTemplates {
         Map.entry(CrystalnexusModBlocks.SOLAR_ENGINE_CONTROLLER.get(), id("solar_engine")),
         Map.entry(CrystalnexusModBlocks.PLASMA_GENERATOR_CONTROLLER.get(), id("plasma_gen")),
         Map.entry(CrystalnexusModBlocks.DIESEL_GENERATOR_CONTROLLER.get(), id("diesel_generator")),
+        Map.entry(CrystalnexusModBlocks.DISTILLATION_TOWER.get(), id("distillation_tower")),
+        Map.entry(CrystalnexusModBlocks.INDUSTRIAL_TURBINE.get(), id("industrial_turbine")),
         Map.entry(CrystalnexusModBlocks.MEGA_CHEMICAL_REACTION_CHAMBER.get(), id("mega_chem_reactor")),
         Map.entry(CrystalnexusModBlocks.REACTOR_COMPUTER.get(), id("reactor")),
         Map.entry(CrystalnexusModBlocks.REACTION_CHAMBER_COMPUTER.get(), id("reaction"))
@@ -48,6 +50,11 @@ public final class MultiblockPlanTemplates {
 
     public static List<PlanBlock> read(Level level, BlockPos controllerPos, ResourceLocation id) {
         BlockState controller = level.getBlockState(controllerPos);
+        if (controller.is(CrystalnexusModBlocks.ZERO_POINT.get()) && id.equals(id(ZeroPointLayout.TEMPLATE))) {
+            if (level.getBlockEntity(controllerPos) instanceof net.crystalnexus.block.entity.ZeroPointBlockEntity machine && machine.isLegacy())
+                return List.of();
+            return ZeroPointLayout.blocks().stream().map(entry -> new PlanBlock(controllerPos.offset(entry.offset()), entry.state())).toList();
+        }
         if (!id.equals(templateFor(controller.getBlock())) || !controller.hasProperty(HorizontalDirectionalBlock.FACING)) return List.of();
         CompoundTag root;
         String path = "data/" + id.getNamespace() + "/structures/" + id.getPath() + ".nbt";

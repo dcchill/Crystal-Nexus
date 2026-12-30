@@ -277,9 +277,9 @@ public final class HeavenshatterGameTests {
     }
 
     private static void supply(Machine machine, int amount) {
-        // Energy inputs limit each transfer, so fill the test buffer through multiple real transfers.
+        // Accelerated test ticks share a game tick; fund the internal buffer without bypassing live port ratings.
         while (amount > 0) {
-            int accepted = machine.port().getEnergyStorage().receiveEnergy(amount, false);
+            int accepted = machine.controller().multiblockEnergyInput().receiveEnergy(amount, false);
             if (accepted == 0) throw new AssertionError("Machine rejected test energy");
             amount -= accepted;
         }

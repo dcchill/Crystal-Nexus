@@ -163,6 +163,7 @@ public class CrystalnexusModJeiPlugin implements IModPlugin {
 	public static final mezz.jei.api.recipe.RecipeType<ArcFurnaceRecipe> ArcFurnace_Type = new mezz.jei.api.recipe.RecipeType<>(ArcFurnaceRecipeCategory.UID, ArcFurnaceRecipe.class);
 	public static mezz.jei.api.recipe.RecipeType<ChemicalReactionRecipe> ChemicalReaction_Type = new mezz.jei.api.recipe.RecipeType<>(ChemicalReactionRecipeCategory.UID, ChemicalReactionRecipe.class);
 	public static mezz.jei.api.recipe.RecipeType<FluidChemicalReactionRecipe> FluidChemicalReaction_Type = new mezz.jei.api.recipe.RecipeType<>(FluidChemicalReactionRecipeCategory.UID, FluidChemicalReactionRecipe.class);
+	public static final mezz.jei.api.recipe.RecipeType<FluidChemicalReactionRecipe> OreWashing_Type = new mezz.jei.api.recipe.RecipeType<>(FluidChemicalReactionRecipeCategory.WASHING_UID, FluidChemicalReactionRecipe.class);
 	public static final mezz.jei.api.recipe.RecipeType<FluidChemicalReactionRecipe> CryogenicFlashFreezer_Type = new mezz.jei.api.recipe.RecipeType<>(CryogenicFlashFreezerRecipeCategory.UID, FluidChemicalReactionRecipe.class);
 	public static mezz.jei.api.recipe.RecipeType<RefiningRecipe> Refining_Type = new mezz.jei.api.recipe.RecipeType<>(RefiningRecipeCategory.UID, RefiningRecipe.class);
 	public static mezz.jei.api.recipe.RecipeType<BiomaticCompostingRecipe> BiomaticComposting_Type = new mezz.jei.api.recipe.RecipeType<>(BiomaticCompostingRecipeCategory.UID, BiomaticCompostingRecipe.class);
@@ -204,7 +205,10 @@ public class CrystalnexusModJeiPlugin implements IModPlugin {
 		registration.addRecipeCategories(new ArcFurnaceRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
 		registration.addRecipeCategories(new ChemicalReactionRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
 		registration.addRecipeCategories(new FluidChemicalReactionRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+		registration.addRecipeCategories(new FluidChemicalReactionRecipeCategory(registration.getJeiHelpers().getGuiHelper(), true));
 		registration.addRecipeCategories(new CryogenicFlashFreezerRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+		for (var kind : net.crystalnexus.processing.IndustrialPlantKind.values())
+			registration.addRecipeCategories(new net.crystalnexus.jei_recipes.IndustrialProcessRecipeCategory(registration.getJeiHelpers().getGuiHelper(), kind));
 		registration.addRecipeCategories(new RefiningRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
 		registration.addRecipeCategories(new BiomaticCompostingRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
 		registration.addRecipeCategories(new BiomaticSimulationRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
@@ -277,9 +281,17 @@ public class CrystalnexusModJeiPlugin implements IModPlugin {
 		registration.addRecipes(ChemicalReaction_Type, ChemicalReactionRecipes);
 		List<FluidChemicalReactionRecipe> FluidChemicalReactionRecipes = freezerRecipes(recipeManager, false);
 		registration.addRecipes(FluidChemicalReaction_Type, FluidChemicalReactionRecipes);
+		registration.addRecipes(OreWashing_Type, recipeManager.getRecipes().stream()
+			.filter(holder -> holder.id().getPath().startsWith("ore_washing_") && holder.value() instanceof FluidChemicalReactionRecipe)
+			.map(holder -> (FluidChemicalReactionRecipe) holder.value()).toList());
 		registration.addRecipes(CryogenicFlashFreezer_Type, freezerRecipes(recipeManager, true));
 		List<FluidChemicalReactionRecipe> generatedFluid = MaterialProcessingCatalog.generatedFluidRecipes(Minecraft.getInstance().level);
 		registration.addRecipes(FluidChemicalReaction_Type, generatedFluid);
+		for (var kind : net.crystalnexus.processing.IndustrialPlantKind.values()) {
+			var plantRecipes = recipes(recipeManager, net.crystalnexus.recipe.IndustrialProcessRecipe.class).stream()
+				.filter(recipe -> recipe.plant() == kind).toList();
+			registration.addRecipes(net.crystalnexus.jei_recipes.IndustrialProcessRecipeCategory.type(kind), plantRecipes);
+		}
 		List<RefiningRecipe> RefiningRecipes = recipes(recipeManager, RefiningRecipe.class);
 		registration.addRecipes(Refining_Type, RefiningRecipes);
 		List<RefiningRecipe> generatedRefining = MaterialProcessingCatalog.generatedRefiningRecipes(Minecraft.getInstance().level);
@@ -334,7 +346,7 @@ public class CrystalnexusModJeiPlugin implements IModPlugin {
 				String path = holder.id().getPath();
 				return freezer ? path.startsWith("cryogenic_flash_freezer_")
 					: !path.startsWith("cryogenic_flash_freezer_")
-						&& !path.startsWith("ferrosteel_circuit_press_advanced_");
+						&& !path.startsWith("ferrosteel_circuit_press_advanced_") && !path.startsWith("ore_washing_");
 			})
 			.map(RecipeHolder::value).filter(FluidChemicalReactionRecipe.class::isInstance)
 			.map(FluidChemicalReactionRecipe.class::cast).toList();
@@ -367,7 +379,7 @@ public class CrystalnexusModJeiPlugin implements IModPlugin {
 	private static List<MultiblockStructureRecipe> multiblockStructures() {
 		var access = Objects.requireNonNull(Minecraft.getInstance().level).registryAccess();
 		return List.of(
-				multiblockStructure("zero_point", CrystalnexusModBlocks.ZERO_POINT.get().asItem().getDefaultInstance(), access),
+				multiblockStructure("zero_point_v2", CrystalnexusModBlocks.ZERO_POINT.get().asItem().getDefaultInstance(), access),
 				multiblockStructure("gravitational_array_new", CrystalnexusModBlocks.GRAVITATIONAL_ARRAY_CONTROLLER.get().asItem().getDefaultInstance(), access),
 				multiblockStructure("reaction", CrystalnexusModBlocks.REACTION_CHAMBER_COMPUTER.get().asItem().getDefaultInstance(), access),
 				multiblockStructure("mega_chem_reactor", CrystalnexusModBlocks.MEGA_CHEMICAL_REACTION_CHAMBER.get().asItem().getDefaultInstance(), access),
@@ -470,7 +482,10 @@ public class CrystalnexusModJeiPlugin implements IModPlugin {
 		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.AZURINE_BLAST_FURNACE.get().asItem()), ArcFurnace_Type);
 		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.CHEMICAL_REACTION_CHAMBER.get().asItem()), ChemicalReaction_Type);
 		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER.get().asItem()), FluidChemicalReaction_Type);
+		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.ORE_WASHER.get().asItem()), OreWashing_Type);
 		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.CRYOGENIC_FLASH_FREEZER_HATCH.get().asItem()), CryogenicFlashFreezer_Type);
+		for (var kind : net.crystalnexus.processing.IndustrialPlantKind.values())
+			registration.addRecipeCatalyst(new ItemStack(net.crystalnexus.jei_recipes.IndustrialProcessRecipeCategory.block(kind)), net.crystalnexus.jei_recipes.IndustrialProcessRecipeCategory.type(kind));
 		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.REFINERY.get().asItem()), Refining_Type);
 		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.CHLOROPHYTE_REFINERY.get().asItem()), Refining_Type);
 		registration.addRecipeCatalyst(new ItemStack(CrystalnexusModBlocks.INVERTIUM_REFINERY.get().asItem()), Refining_Type);

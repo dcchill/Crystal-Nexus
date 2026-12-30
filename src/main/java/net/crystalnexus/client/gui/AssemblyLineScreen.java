@@ -206,7 +206,9 @@ public final class AssemblyLineScreen extends HolographicMachineScreen<AssemblyL
 
     private int statusColor(String status) {
         String s = status.toLowerCase();
-        return s.contains("missing") || s.contains("error") ? 0xFFFF8080 : s.contains("running") ? 0xFF6EECA1 : 0xE3F3FF;
+        if (s.contains("missing") || s.contains("error")) return 0xFFFF8080;
+        if (s.contains("waiting") || s.contains("full") || s.contains("insufficient") || s.contains("maintenance")) return 0xFFFFCE79;
+        return s.contains("running") || s.contains("processing") || s.contains("generating") ? 0xFF6EECA1 : 0xE3F3FF;
     }
 
     private int nodeX(AssemblyGraph.Node node) { return (int) Math.round(8 + panX + node.x * zoom); }

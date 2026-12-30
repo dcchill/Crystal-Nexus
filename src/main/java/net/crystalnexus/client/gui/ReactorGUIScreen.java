@@ -20,6 +20,8 @@ public final class ReactorGUIScreen extends HolographicMachineScreen<ReactorGUIM
     private Button ratesTab;
     private Button temperatureTab;
     private Button feTab;
+    private Button scramButton;
+    private Button resetButton;
     private enum GraphTab { HEAT, TEMPERATURE, FE }
     private GraphTab graphTab = GraphTab.HEAT;
     private int hoveredSample = -1;
@@ -42,6 +44,10 @@ public final class ReactorGUIScreen extends HolographicMachineScreen<ReactorGUIM
         ratesTab = themedButton("Heat & cooling", 8, 230, 90, button -> selectGraph(GraphTab.HEAT));
         temperatureTab = themedButton("Temperature", 98, 230, 72, button -> selectGraph(GraphTab.TEMPERATURE));
         feTab = themedButton("FE output", 170, 230, 54, button -> selectGraph(GraphTab.FE));
+        scramButton = themedButton("SCRAM", 176, 168, 60, button ->
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ReactorGUIMenu.SCRAM_BUTTON));
+        resetButton = themedButton("Reset", 176, 188, 60, button ->
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ReactorGUIMenu.RESET_BUTTON));
         selectGraph(graphTab);
         updateButtons();
 		selectedMasterInsertion = menu.masterInsertion();
@@ -65,7 +71,7 @@ public final class ReactorGUIScreen extends HolographicMachineScreen<ReactorGUIM
     private Button themedButton(String label, int x, int y, int width, Button.OnPress action) {
         return addRenderableWidget(new Button(leftPos + x, topPos + y, width, 18, Component.literal(label), action, supplier -> supplier.get()) {
             @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-                int accent = MachineGuiTheme.accent(machineTier());
+                int accent = "SCRAM".equals(label) ? 0xffcc534e : MachineGuiTheme.accent(machineTier());
                 MachineGuiTheme.frame(graphics, getX(), getY(), getWidth(), getHeight(), isHoveredOrFocused() ? 0x7de8ff : accent);
                 graphics.drawCenteredString(font, font.plainSubstrByWidth(getMessage().getString(), getWidth() - 6),
                     getX() + getWidth() / 2, getY() + (getHeight() - font.lineHeight) / 2,
@@ -77,6 +83,10 @@ public final class ReactorGUIScreen extends HolographicMachineScreen<ReactorGUIM
     private void updateButtons() {
         previous.active = menu.page() > 0;
         next.active = menu.page() + 1 < menu.pageCount();
+        boolean tripped = menu.controller() != null && menu.controller().isScrammed();
+        scramButton.active = menu.controller() != null;
+        resetButton.active = tripped && menu.controller().getPersistentData().getDouble("heat") <= ReactorBalance.RESET_TEMPERATURE;
+        if (!draggingMasterSlider) selectedMasterInsertion = menu.masterInsertion();
     }
 
     @Override protected void containerTick() {
@@ -101,9 +111,14 @@ public final class ReactorGUIScreen extends HolographicMachineScreen<ReactorGUIM
         }
         ReactorComputerBlockEntity controller = menu.controller();
         if (controller != null) {
-			machineTank(graphics, controller.getFluidTank().getFluid(), 64000,
-                leftPos + 182, topPos + 81, 14, 48);
             var data = controller.getPersistentData();
+            MachineGuiWidgets.value(new net.crystalnexus.world.inventory.MachineGuiLayout.Rect(leftPos + 182, topPos + 81, 14, 48),
+                Component.literal("Coolant: ").append(controller.getFluidTank().getFluid().getHoverName())
+                    .append(" " + controller.getFluidTank().getFluidAmount() + " / 64000 mB"),
+                Component.literal("Recovered hot coolant: " + controller.hotCoolantAmount() + " / 64000 mB"),
+                Component.literal("Neutron flux: " + controller.neutronFluxAmount() + " / 16000 mB"),
+                Component.literal("Residual heat: " + String.format(java.util.Locale.ROOT, "%.2f", data.getDouble("decayHeat")) + "/t"));
+            machineTank(graphics, controller.getFluidTank().getFluid(), 64000, leftPos + 182, topPos + 81, 14, 48);
             var graphBounds = new net.crystalnexus.world.inventory.MachineGuiLayout.Rect(leftPos + GRAPH_X, topPos + GRAPH_Y, GRAPH_WIDTH, GRAPH_HEIGHT);
             hoveredSample = graphBounds.contains(mouseX, mouseY)
                 ? graphHistory.sampleAt((mouseX - leftPos - GRAPH_X - 1) / (double) (GRAPH_WIDTH - 3)) : -1;
@@ -226,7 +241,7 @@ public final class ReactorGUIScreen extends HolographicMachineScreen<ReactorGUIM
     }
 
 	@Override protected boolean machineMouseClicked(double mouseX, double mouseY, int button) {
-		if (button == 0 && masterSliderContains(mouseX, mouseY)) {
+		if (button == 0 && masterSliderContains(mouseX, mouseY) && (menu.controller() == null || !menu.controller().isScrammed())) {
 			draggingMasterSlider = true;
 			updateMasterSlider(mouseY);
 			return true;

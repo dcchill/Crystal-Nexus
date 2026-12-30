@@ -1,0 +1,28 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "centrifuge",
+  "inputs": [
+    {
+      "fluid": "crystalnexus:radioactive_slurry",
+      "amount": 1000
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "crystalnexus:sulfuric_acid",
+      "amount": 250
+    }
+  ],
+  "item_outputs": [
+    {
+      "id": "crystalnexus:blutonium_waste",
+      "count": 2
+    },
+    {
+      "id": "crystalnexus:sulfur_dust",
+      "count": 1
+    }
+  ],
+  "duration": 120,
+  "energy_cost": 32768
+}

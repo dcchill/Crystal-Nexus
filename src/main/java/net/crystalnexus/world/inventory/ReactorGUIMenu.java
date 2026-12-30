@@ -25,6 +25,8 @@ import java.util.List;
 
 public final class ReactorGUIMenu extends AbstractContainerMenu {
 	public static final int MASTER_INSERTION_BUTTON = 10_000;
+    public static final int SCRAM_BUTTON = 10_101;
+    public static final int RESET_BUTTON = 10_102;
     private final Level level;
     private final ReactorComputerBlockEntity controller;
     private final ContainerLevelAccess access;
@@ -100,9 +102,19 @@ public final class ReactorGUIMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean clickMenuButton(Player player, int button) {
+        if (button == SCRAM_BUTTON || button == RESET_BUTTON) {
+            if (!stillValid(player) || controller == null) return false;
+            if (button == SCRAM_BUTTON) controller.scram();
+            else if (!controller.resetScram()) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("Reset requires a valid reactor below 500 °C with every control rod fully inserted."), true);
+                return false;
+            }
+            broadcastChanges();
+            return true;
+        }
 		if (button >= MASTER_INSERTION_BUTTON && button <= MASTER_INSERTION_BUTTON + 100) {
 			if (!stillValid(player) || controller == null) return false;
-			masterInsertion = button - MASTER_INSERTION_BUTTON;
+			masterInsertion = controller.isScrammed() ? 100 : button - MASTER_INSERTION_BUTTON;
 			controller.setAllControlRodInsertion(masterInsertion);
 			broadcastChanges();
 			return true;

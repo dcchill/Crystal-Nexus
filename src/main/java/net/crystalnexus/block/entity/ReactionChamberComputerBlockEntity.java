@@ -4,7 +4,8 @@ package net.crystalnexus.block.entity;
 import net.crystalnexus.config.CrystalnexusConfig;
 import net.crystalnexus.multiblock.MultiblockPortTarget;
 import net.crystalnexus.procedures.CenteredMultiblockValidator;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
+import net.crystalnexus.util.MachineSync;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -32,7 +33,8 @@ import javax.annotation.Nullable;
 import java.util.stream.IntStream;
 
 public class ReactionChamberComputerBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer, MultiblockPortTarget {
-	private NonNullList<ItemStack> stacks = NonNullList.withSize(2, ItemStack.EMPTY);
+	public final MachineSync machineSync = new MachineSync(this);
+    private NonNullList<ItemStack> stacks = NonNullList.withSize(2, ItemStack.EMPTY);
 
 	public ReactionChamberComputerBlockEntity(BlockPos position, BlockState state) {
 		super(CrystalnexusModBlockEntities.REACTION_CHAMBER_COMPUTER.get(), position, state);
@@ -41,7 +43,8 @@ public class ReactionChamberComputerBlockEntity extends RandomizableContainerBlo
 	public static void tick(Level level, BlockPos pos, BlockState state, ReactionChamberComputerBlockEntity blockEntity) {
 		if (level.isClientSide())
 			return;
-		ReactionComputerOnTickUpdateProcedure.execute(level, pos.getX(), pos.getY(), pos.getZ());
+        blockEntity.machineSync.tick();
+        ReactionComputerOnTickUpdateProcedure.execute(level, pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	@Override
@@ -139,33 +142,12 @@ public class ReactionChamberComputerBlockEntity extends RandomizableContainerBlo
 		return true;
 	}
 
-	private final EnergyStorage energyStorage = new EnergyStorage(CrystalnexusConfig.MACHINES.REACTION_CHAMBER_COMPUTER.capacity(), (int) Math.min(Integer.MAX_VALUE, (long) CrystalnexusConfig.MACHINES.REACTION_CHAMBER_COMPUTER.maxReceive() * 4),
-			CrystalnexusConfig.MACHINES.REACTION_CHAMBER_COMPUTER.maxExtract(), 0) {
-		@Override
-		public int receiveEnergy(int maxReceive, boolean simulate) {
-			int retval = super.receiveEnergy(maxReceive, simulate);
-			if (!simulate) {
-				setChanged();
-				level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
-			}
-			return retval;
-		}
+    private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this, CrystalnexusConfig.MACHINES.REACTION_CHAMBER_COMPUTER.capacity(),
+        (int) Math.min(Integer.MAX_VALUE, (long) CrystalnexusConfig.MACHINES.REACTION_CHAMBER_COMPUTER.maxReceive() * 4),
+        CrystalnexusConfig.MACHINES.REACTION_CHAMBER_COMPUTER.maxExtract(), machineSync::dataChanged);
 
-		@Override
-		public int extractEnergy(int maxExtract, boolean simulate) {
-			int retval = super.extractEnergy(maxExtract, simulate);
-			if (!simulate) {
-				setChanged();
-				level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
-			}
-			return retval;
-		}
-	};
-
-	public EnergyStorage getEnergyStorage() {
-		return energyStorage;
-	}
+    public ProcessEnergyStorage getEnergyStorage() { return energyStorage; }
 
 	@Override public boolean acceptsMultiblockPort(BlockPos pos) { return CenteredMultiblockValidator.acceptsPort(this, pos); }
-	@Override public EnergyStorage multiblockEnergyInput() { return energyStorage; }
+	@Override public ProcessEnergyStorage multiblockEnergyInput() { return energyStorage; }
 }

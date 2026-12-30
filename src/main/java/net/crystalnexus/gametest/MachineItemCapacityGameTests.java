@@ -173,9 +173,9 @@ public final class MachineItemCapacityGameTests {
     @GameTest(template = "zero_point")
     public static void processingAndBreakingPreserveOverflow(GameTestHelper helper) {
         var crusher = crusher(helper);
-        ItemStack input = new ItemStack(Items.IRON_ORE, 16);
+        ItemStack input = new ItemStack(Items.COAL, 16);
         ItemStack result = net.crystalnexus.util.CrushingRecipeSupport.findResult(helper.getLevel(), input, MachineTier.HYPER);
-        helper.assertTrue(!result.isEmpty(), "Test requires an iron crushing recipe");
+        helper.assertTrue(!result.isEmpty(), "Test requires the bundled coal crushing recipe");
         crusher.setItem(0, input);
         crusher.setItem(1, result.copyWithCount(1024 - result.getCount()));
         crusher.setItem(2, new ItemStack(CrystalnexusModItems.PARALLELIZATION_CHIP.get(), 2));
@@ -255,6 +255,7 @@ public final class MachineItemCapacityGameTests {
             Container inventory = (Container) machine;
             var energy = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, machine.getBlockPos(), null);
             int crafts = 8 << variant;
+            int energyPerCraft = net.crystalnexus.processing.MachineTier.from(machine.getBlockState()).energyCost(2048);
             inventory.setItem(2, new ItemStack(CrystalnexusModItems.PARALLELIZATION_CHIP.get(), 4));
             for (int slot = 3; slot < 3 + variant; slot++)
                 inventory.setItem(slot, new ItemStack(CrystalnexusModItems.ZERO_CHIP.get()));
@@ -264,10 +265,10 @@ public final class MachineItemCapacityGameTests {
             machine.getPersistentData().putDouble("progress", 100);
             tickSmelter(helper, machine, variant);
             helper.assertTrue(inventory.getItem(1).getCount() == crafts && inventory.getItem(0).isEmpty()
-                && energy.getEnergyStored() == before - 2048 * crafts,
+                && energy.getEnergyStored() == before - energyPerCraft * crafts,
                 "Smelter must support its full " + crafts + "-craft batch and charge each craft");
             while (energy.extractEnergy(Integer.MAX_VALUE, false) > 0) {}
-            energy.receiveEnergy(2048, false);
+            energy.receiveEnergy(energyPerCraft, false);
             inventory.setItem(0, new ItemStack(Items.RAW_IRON, crafts));
             inventory.setItem(1, ItemStack.EMPTY);
             machine.getPersistentData().putDouble("progress", 100);

@@ -12,6 +12,7 @@ public interface MultiblockPortTarget {
 	default boolean acceptsMultiblockPort(BlockPos pos) { return true; }
 	@Nullable default IFluidHandler multiblockFluidInput() { return null; }
 	@Nullable default IFluidHandler multiblockFluidOutput() { return null; }
+	@Nullable default IFluidHandler multiblockFluidOutput(BlockPos port) { return multiblockFluidOutput(); }
 	@Nullable default IEnergyStorage multiblockEnergyInput() { return null; }
 	@Nullable default IEnergyStorage multiblockEnergyOutput() { return null; }
 }

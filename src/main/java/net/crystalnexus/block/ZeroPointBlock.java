@@ -111,6 +111,31 @@ public class ZeroPointBlock extends Block implements EntityBlock {
 				: (BlockEntityTicker<T>) (BlockEntityTicker<ZeroPointBlockEntity>) ZeroPointBlockEntity::tick;
 	}
 
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (stack.getItem() instanceof net.crystalnexus.item.MultiblockPlansItem) return net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (!ZeroPointBlockEntity.isFreshStar(stack)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof ZeroPointBlockEntity machine) {
+            ItemStack offered = player.getAbilities().instabuild ? stack.copy() : stack;
+            if (machine.offerStar(offered)) player.displayClientMessage(Component.literal("Zero Star installed"), true);
+            else player.displayClientMessage(Component.literal(machine.status()), true);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!level.isClientSide() && player instanceof ServerPlayer server && level.getBlockEntity(pos) instanceof ZeroPointBlockEntity machine) {
+            if (player.isShiftKeyDown()) {
+                PacketDistributor.sendToPlayer(server, new S2C_ZeroPointPreview(pos,
+                    machine.isLegacy() ? "zeropoint_multiblock_v1" : net.crystalnexus.multiblock.ZeroPointLayout.PREVIEW, 20 * 60));
+            } else server.openMenu(machine, pos);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
 	@Override
 	public MenuProvider getMenuProvider(BlockState state, Level worldIn, BlockPos pos) {
 		BlockEntity tileEntity = worldIn.getBlockEntity(pos);
@@ -126,7 +151,7 @@ public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntit
     super.setPlacedBy(level, pos, state, placer, stack);
 
     if (!level.isClientSide && placer instanceof ServerPlayer sp) {
-        PacketDistributor.sendToPlayer(sp, new S2C_ZeroPointPreview(pos, "zeropoint_multiblock_v1", 20 * 60));
+        PacketDistributor.sendToPlayer(sp, new S2C_ZeroPointPreview(pos, net.crystalnexus.multiblock.ZeroPointLayout.PREVIEW, 20 * 60));
     }
 }
 	@Override
@@ -141,6 +166,7 @@ public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntit
 		if (state.getBlock() != newState.getBlock()) {
 			BlockEntity blockEntity = world.getBlockEntity(pos);
 			if (blockEntity instanceof ZeroPointBlockEntity be) {
+				be.onControllerRemoved();
 				Containers.dropContents(world, pos, be);
 				world.updateNeighbourForOutputSignal(pos, this);
 			}

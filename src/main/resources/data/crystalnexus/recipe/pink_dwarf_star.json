@@ -2,25 +2,33 @@
   "type": "crystalnexus:gravitational_array",
   "ingredients": [
     {
-      "ingredient": { "item": "crystalnexus:emerald_singularity" },
+      "ingredient": {
+        "item": "crystalnexus:emerald_singularity"
+      },
       "count": 1
     },
     {
-      "ingredient": { "item": "crystalnexus:blue_star" },
+      "ingredient": {
+        "item": "crystalnexus:blue_star"
+      },
       "count": 1
     },
     {
-      "ingredient": { "item": "crystalnexus:energy_singularity" },
+      "ingredient": {
+        "item": "crystalnexus:energy_singularity"
+      },
       "count": 1
     },
     {
-      "ingredient": { "item": "crystalnexus:blue_star" },
+      "ingredient": {
+        "item": "crystalnexus:blue_star"
+      },
       "count": 1
     }
   ],
-  "temporal_fluid": 200000,
-  "energy": 500000,
-  "duration": 200,
+  "temporal_fluid": 750000,
+  "energy": 400000000,
+  "duration": 2400,
   "output": {
     "id": "crystalnexus:pink_star",
     "count": 1

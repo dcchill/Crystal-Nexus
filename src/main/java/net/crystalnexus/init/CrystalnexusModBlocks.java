@@ -315,11 +315,16 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> BLOCK_PLACER = REGISTRY.register("block_placer", BlockPlacerBlock::new);
 	public static final DeferredBlock<Block> SINGULARITY_COMPRESSOR = REGISTRY.register("singularity_compressor", SingularityCompressorBlock::new);
 	public static final DeferredBlock<Block> ZERO_POINT = REGISTRY.register("zero_point", ZeroPointBlock::new);
+	public static final DeferredBlock<Block> ZERO_POINT_FIELD_COIL = REGISTRY.register("zero_point_field_coil",
+			() -> new Block(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(6f, 30f).requiresCorrectToolForDrops().lightLevel(state -> 5)));
+	public static final DeferredBlock<Block> STELLAR_STABILIZER_ASSEMBLY = REGISTRY.register("stellar_stabilizer_assembly",
+			() -> new Block(BlockBehaviour.Properties.of().sound(SoundType.METAL).strength(8f, 50f).requiresCorrectToolForDrops().lightLevel(state -> 10)));
 	public static final DeferredBlock<Block> CARBON_GLASS = REGISTRY.register("carbon_glass", CarbonGlassBlock::new);
 	public static final DeferredBlock<Block> TITANIUM_CARBIDE_GLASS = REGISTRY.register("ferrosteel_glass", CarbonGlassBlock::new);
 	public static final DeferredBlock<Block> CARBON_BLOCK = REGISTRY.register("carbon_block", CarbonBlockBlock::new);
 	public static final DeferredBlock<Block> CARBON_MACHINE_FRAME = REGISTRY.register("carbon_machine_frame", CarbonMachineFrameBlock::new);
 	public static final DeferredBlock<Block> CHEMICAL_REACTION_CHAMBER = REGISTRY.register("chemical_reaction_chamber", ChemicalReactionChamberBlock::new);
+	public static final DeferredBlock<Block> ORE_WASHER = REGISTRY.register("ore_washer", net.crystalnexus.block.OreWasherBlock::new);
 	public static final DeferredBlock<Block> FLUID_CHEMICAL_REACTION_CHAMBER = REGISTRY.register("fluid_chemical_reaction_chamber", FluidChemicalReactionChamberBlock::new);
 	public static final DeferredBlock<Block> MEGA_CHEMICAL_REACTION_CHAMBER = REGISTRY.register("mega_chemical_reaction_chamber", MegaChemicalReactionChamberBlock::new);
 	public static final DeferredBlock<Block> REFINERY = REGISTRY.register("refinery", () -> new RefineryBlock());
@@ -349,6 +354,9 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> MACHINE_CORE = REGISTRY.register("machine_core", MachineCoreBlock::new);
 	public static final DeferredBlock<Block> MACHINE_ENERGY_INPUT = REGISTRY.register("machine_energy_input", MachineEnergyInputBlock::new);
 	public static final DeferredBlock<Block> MACHINE_ENERGY_OUTPUT = REGISTRY.register("machine_energy_output", MachineEnergyOutputBlock::new);
+	public static final DeferredBlock<Block> CRYSTAL_TRANSFORMER = REGISTRY.register("crystal_transformer", () -> new net.crystalnexus.block.IndustrialTransformerBlock(net.crystalnexus.block.IndustrialTransformerBlock.Rating.CRYSTAL));
+	public static final DeferredBlock<Block> FERROSTEEL_TRANSFORMER = REGISTRY.register("ferrosteel_transformer", () -> new net.crystalnexus.block.IndustrialTransformerBlock(net.crystalnexus.block.IndustrialTransformerBlock.Rating.FERROSTEEL));
+	public static final DeferredBlock<Block> OBSIDRAX_TRANSFORMER = REGISTRY.register("obsidrax_transformer", () -> new net.crystalnexus.block.IndustrialTransformerBlock(net.crystalnexus.block.IndustrialTransformerBlock.Rating.OBSIDRAX));
 	public static final DeferredBlock<Block> MACHINE_FLUID_INPUT = REGISTRY.register("machine_fluid_input", MachineFluidInputBlock::new);
 	public static final DeferredBlock<Block> RAW_CRYSTAL_BLOCK_SLAB = REGISTRY.register("raw_crystal_block_slab", RawCrystalBlockSlabBlock::new);
 	public static final DeferredBlock<Block> RAW_CRYSTAL_BLOCK_STAIRS = REGISTRY.register("raw_crystal_block_stairs", RawCrystalBlockStairsBlock::new);
@@ -392,8 +400,11 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> SMOOTH_TARROCK_STAIRS = REGISTRY.register("smooth_tarrock_stairs", SmoothTarrockStairsBlock::new);
 	public static final DeferredBlock<Block> SMOOTH_TARROCK_WALL = REGISTRY.register("smooth_tarrock_wall", SmoothTarrockWallBlock::new);
 	public static final DeferredBlock<Block> TARROCK_BUTTON = REGISTRY.register("tarrock_button", TarrockButtonBlock::new);
-	public static final DeferredBlock<Block> PIPE_STRAIGHT = REGISTRY.register("pipe_straight", PipeStraightBlock::new);
-	public static final DeferredBlock<Block> COPPER_FLUID_PIPE = REGISTRY.register("copper_fluid_pipe", PipeStraightBlock::new);
+	public static final DeferredBlock<Block> PIPE_STRAIGHT = REGISTRY.register("pipe_straight", () -> new PipeStraightBlock());
+	public static final DeferredBlock<Block> COPPER_FLUID_PIPE = REGISTRY.register("copper_fluid_pipe", () -> new PipeStraightBlock(net.crystalnexus.fluid.logistics.PipeRating.COPPER));
+	public static final DeferredBlock<Block> FERROSTEEL_FLUID_PIPE = REGISTRY.register("ferrosteel_fluid_pipe", () -> new PipeStraightBlock(net.crystalnexus.fluid.logistics.PipeRating.FERROSTEEL));
+	public static final DeferredBlock<Block> AZURINE_FLUID_PUMP = REGISTRY.register("azurine_fluid_pump", () -> new net.crystalnexus.block.IndustrialFluidPumpBlock(false));
+	public static final DeferredBlock<Block> FERROSTEEL_FLUID_PUMP = REGISTRY.register("ferrosteel_fluid_pump", () -> new net.crystalnexus.block.IndustrialFluidPumpBlock(true));
 	public static final DeferredBlock<Block> PIPE_JUNCTION = REGISTRY.register("pipe_junction", PipeJunctionBlock::new);
 	public static final DeferredBlock<Block> STEAM = REGISTRY.register("steam", SteamBlock::new);
 	public static final DeferredBlock<Block> STEAM_COLLECTOR = REGISTRY.register("steam_collector", SteamCollectorBlock::new);
@@ -417,6 +428,11 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> TITANIUM_CRAFTING_FACTORY = REGISTRY.register("azurine_crafting_factory", TitaniumCraftingFactoryBlock::new);
 	public static final DeferredBlock<Block> HYPER_CRAFTING_FACTORY = REGISTRY.register("hyper_crafting_factory", net.crystalnexus.block.HyperCraftingFactoryBlock::new);
 	public static final DeferredBlock<Block> NODE_MINER = REGISTRY.register("node_miner", NodeMinerBlock::new);
+	public static final DeferredBlock<Block> IRON_DEPOSIT = REGISTRY.register("iron_deposit", () -> new net.crystalnexus.block.RegionalDepositBlock(net.crystalnexus.extraction.DepositKind.IRON));
+	public static final DeferredBlock<Block> COPPER_DEPOSIT = REGISTRY.register("copper_deposit", () -> new net.crystalnexus.block.RegionalDepositBlock(net.crystalnexus.extraction.DepositKind.COPPER));
+	public static final DeferredBlock<Block> AZURINE_DEPOSIT = REGISTRY.register("azurine_deposit", () -> new net.crystalnexus.block.RegionalDepositBlock(net.crystalnexus.extraction.DepositKind.AZURINE));
+	public static final DeferredBlock<Block> BLUTONIUM_DEPOSIT = REGISTRY.register("blutonium_deposit", () -> new net.crystalnexus.block.RegionalDepositBlock(net.crystalnexus.extraction.DepositKind.BLUTONIUM));
+	public static final DeferredBlock<Block> OIL_RESERVOIR = REGISTRY.register("oil_reservoir", () -> new net.crystalnexus.block.RegionalDepositBlock(net.crystalnexus.extraction.DepositKind.OIL));
 	public static final DeferredBlock<Block> IRON_NODE = REGISTRY.register("iron_node", IronNodeBlock::new);
 	public static final DeferredBlock<Block> GOLD_NODE = REGISTRY.register("gold_node", GoldNodeBlock::new);
 	public static final DeferredBlock<Block> COPPER_NODE = REGISTRY.register("copper_node", CopperNodeBlock::new);
@@ -432,6 +448,12 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> CRAFTING_UPGRADE = REGISTRY.register("crafting_upgrade", CraftingUpgradeBlock::new);
 	public static final DeferredBlock<Block> CRAFTING_CORE = REGISTRY.register("crafting_core", CraftingCoreBlock::new);
 	public static final DeferredBlock<Block> HYPER_MACHINE_FRAME = REGISTRY.register("hyper_machine_frame", HyperMachineFrameBlock::new);
+	public static final DeferredBlock<Block> SHIELDED_WASTE_DRUM = REGISTRY.register("shielded_waste_drum", net.crystalnexus.block.ShieldedWasteDrumBlock::new);
+	public static final DeferredBlock<Block> SHIELDED_FLUID_CASK = REGISTRY.register("shielded_fluid_cask", net.crystalnexus.block.ShieldedFluidCaskBlock::new);
+	public static final DeferredBlock<Block> RADIATION_MONITOR = REGISTRY.register("radiation_monitor", net.crystalnexus.block.RadiationMonitorBlock::new);
+	public static final DeferredBlock<Block> FACTORY_MONITOR = REGISTRY.register("factory_monitor", net.crystalnexus.block.FactoryMonitorBlock::new);
+	public static final DeferredBlock<Block> REACTOR_SAFETY_CONTROLLER = REGISTRY.register("reactor_safety_controller", net.crystalnexus.block.ReactorSafetyControllerBlock::new);
+	public static final DeferredBlock<Block> NEUTRON_SHIELD = REGISTRY.register("neutron_shield", () -> new Block(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().strength(8, 60).sound(net.minecraft.world.level.block.SoundType.METAL).requiresCorrectToolForDrops()));
 	public static final DeferredBlock<Block> REACTOR_WASTE_OUTPUT = REGISTRY.register("reactor_waste_output", ReactorWasteOutputBlock::new);
 	public static final DeferredBlock<Block> ENERGY_CABLE_MK_2 = REGISTRY.register("energy_cable_mk_2", EnergyCableMk2Block::new);
 	public static final DeferredBlock<Block> BASIC_ENERGY_CABLE = REGISTRY.register("basic_energy_cable", BasicEnergyCableBlock::new);
@@ -529,6 +551,13 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> ASSEMBLY_LINE_CASING = REGISTRY.register("assembly_line_casing", net.crystalnexus.block.AssemblyLineCasingBlock::new);
 	public static final DeferredBlock<Block> ASSEMBLY_LINE_CONTROLLER = REGISTRY.register("assembly_line_controller", net.crystalnexus.block.AssemblyLineControllerBlock::new);
 	public static final DeferredBlock<Block> DIESEL_GENERATOR_DRIVESHAFT = REGISTRY.register("diesel_generator_driveshaft", net.crystalnexus.block.GasolineGeneratorDriveshaftBlock::new);
+	public static final DeferredBlock<Block> INDUSTRIAL_CENTRIFUGE = REGISTRY.register("industrial_centrifuge", () -> new net.crystalnexus.block.IndustrialPlantBlock(net.crystalnexus.processing.IndustrialPlantKind.CENTRIFUGE));
+	public static final DeferredBlock<Block> DISTILLATION_TOWER = REGISTRY.register("distillation_tower", () -> new net.crystalnexus.block.IndustrialPlantBlock(net.crystalnexus.processing.IndustrialPlantKind.DISTILLATION));
+	public static final DeferredBlock<Block> INDUSTRIAL_BOILER = REGISTRY.register("industrial_boiler", () -> new net.crystalnexus.block.IndustrialPlantBlock(net.crystalnexus.processing.IndustrialPlantKind.BOILER));
+	public static final DeferredBlock<Block> HEAT_EXCHANGER = REGISTRY.register("heat_exchanger", () -> new net.crystalnexus.block.IndustrialPlantBlock(net.crystalnexus.processing.IndustrialPlantKind.HEAT_EXCHANGER));
+	public static final DeferredBlock<Block> INDUSTRIAL_TURBINE = REGISTRY.register("industrial_turbine", () -> new net.crystalnexus.block.IndustrialPlantBlock(net.crystalnexus.processing.IndustrialPlantKind.TURBINE));
+	public static final DeferredBlock<Block> DISTILLATION_TRAY = REGISTRY.register("distillation_tray", () -> new Block(BlockBehaviour.Properties.of().strength(5f, 15f).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+	public static final DeferredBlock<Block> INDUSTRIAL_TURBINE_ROTOR = REGISTRY.register("industrial_turbine_rotor", () -> new Block(BlockBehaviour.Properties.of().strength(5f, 15f).sound(SoundType.METAL).requiresCorrectToolForDrops()));
 	public static final DeferredBlock<Block> DIESEL_GENERATOR_CONTROLLER = REGISTRY.register("diesel_generator_controller", net.crystalnexus.block.GasolineGeneratorControllerBlock::new);
 	
 }

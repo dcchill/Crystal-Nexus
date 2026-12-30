@@ -62,6 +62,8 @@ public final class AssemblyLineStructure {
             if (chunk == null) return new Result(bounds, List.of(), "Structure chunk unloaded");
             BlockState state = chunk.getBlockState(p);
             if (bounds.faces(p) > 0) {
+                if (!p.equals(controller) && state.is(CrystalnexusModBlocks.ASSEMBLY_LINE_CONTROLLER.get()))
+                    return new Result(bounds, List.of(), "Enclosure has multiple controllers");
                 if (!p.equals(controller) && !shell(state))
                     return new Result(bounds, List.of(), "Invalid shell at " + p.toShortString());
             } else if (!state.isAir()) {

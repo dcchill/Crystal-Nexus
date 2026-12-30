@@ -23,7 +23,7 @@ public final class RefiningRecipe implements CrystalNexusRecipe {
     private final Optional<Ingredient> itemInput;
     private final Optional<ItemStack> output;
     private final Optional<FluidChemicalReactionRecipe.TaggedItemOutput> taggedOutput;
-    private Optional<FluidChemicalReactionRecipe.FluidAmount> fluidOutput;
+    private final Optional<FluidChemicalReactionRecipe.FluidAmount> fluidOutput;
     private final int minimumMachineTier;
 
     public RefiningRecipe(FluidChemicalReactionRecipe.FluidAmount input, Optional<ItemStack> output,
@@ -39,11 +39,17 @@ public final class RefiningRecipe implements CrystalNexusRecipe {
 	public RefiningRecipe(FluidChemicalReactionRecipe.FluidAmount input, Optional<Ingredient> itemInput,
 						  Optional<ItemStack> output, Optional<FluidChemicalReactionRecipe.TaggedItemOutput> taggedOutput,
 						  int minimumMachineTier) {
+        this(input, itemInput, output, taggedOutput, Optional.empty(), minimumMachineTier);
+    }
+
+    public RefiningRecipe(FluidChemicalReactionRecipe.FluidAmount input, Optional<Ingredient> itemInput,
+                          Optional<ItemStack> output, Optional<FluidChemicalReactionRecipe.TaggedItemOutput> taggedOutput,
+                          Optional<FluidChemicalReactionRecipe.FluidAmount> fluidOutput, int minimumMachineTier) {
 		this.input = input;
         this.itemInput = itemInput;
         this.output = output.map(ItemStack::copy);
         this.taggedOutput = taggedOutput;
-		this.fluidOutput = Optional.empty();
+		this.fluidOutput = fluidOutput;
 		this.minimumMachineTier = Math.max(1, Math.min(MachineTier.HYPER.level(), minimumMachineTier));
     }
 
@@ -83,11 +89,7 @@ public final class RefiningRecipe implements CrystalNexusRecipe {
             FluidChemicalReactionRecipe.TaggedItemOutput.CODEC.optionalFieldOf("item_output_tag").forGetter(recipe -> recipe.taggedOutput),
 			FluidChemicalReactionRecipe.FluidAmount.CODEC.optionalFieldOf("fluid_output").forGetter(recipe -> recipe.fluidOutput),
 			Codec.INT.optionalFieldOf("minimum_machine_tier", 1).forGetter(recipe -> recipe.minimumMachineTier)
-		).apply(instance, (input, itemInput, output, taggedOutput, fluidOutput, tier) -> {
-			RefiningRecipe recipe = new RefiningRecipe(input, itemInput, output, taggedOutput, tier);
-			recipe.fluidOutput = fluidOutput;
-			return recipe;
-		})).flatXmap(recipe -> recipe.output.isEmpty() && recipe.taggedOutput.isEmpty() && recipe.fluidOutput.isEmpty()
+		).apply(instance, RefiningRecipe::new)).flatXmap(recipe -> recipe.output.isEmpty() && recipe.taggedOutput.isEmpty() && recipe.fluidOutput.isEmpty()
 			? DataResult.error(() -> "Refining recipe requires an output")
             : DataResult.success(recipe), DataResult::success);
         public static final StreamCodec<RegistryFriendlyByteBuf, RefiningRecipe> STREAM_CODEC = StreamCodec.of(
@@ -124,10 +126,8 @@ public final class RefiningRecipe implements CrystalNexusRecipe {
                         buffer.readResourceLocation(), buffer.readVarInt())) : Optional.empty();
                 Optional<FluidChemicalReactionRecipe.FluidAmount> fluidOutput = buffer.readBoolean()
 					? Optional.of(new FluidChemicalReactionRecipe.FluidAmount(buffer.readResourceLocation(), buffer.readVarInt())) : Optional.empty();
-                RefiningRecipe recipe = new RefiningRecipe(new FluidChemicalReactionRecipe.FluidAmount(fluid, amount, material, tag),
-                    itemInput, output, tagged, buffer.readVarInt());
-				recipe.fluidOutput = fluidOutput;
-				return recipe;
+                return new RefiningRecipe(new FluidChemicalReactionRecipe.FluidAmount(fluid, amount, material, tag),
+                    itemInput, output, tagged, fluidOutput, buffer.readVarInt());
             });
 
         @Override public MapCodec<RefiningRecipe> codec() { return CODEC; }

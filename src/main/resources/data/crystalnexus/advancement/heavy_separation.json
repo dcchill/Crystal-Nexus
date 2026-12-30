@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:precision_electronics",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:industrial_centrifuge"
+    },
+    "title": {
+      "text": "Heavy Separation"
+    },
+    "description": {
+      "text": "Construct a Ferrosteel Industrial Centrifuge to recover valuable byproducts."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "centrifuge": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:industrial_centrifuge"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

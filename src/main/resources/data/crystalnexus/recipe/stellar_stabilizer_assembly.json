@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "opo",
+    "fsf",
+    "opo"
+  ],
+  "key": {
+    "o": {
+      "item": "crystalnexus:obsidrax_block"
+    },
+    "p": {
+      "item": "crystalnexus:precision_circuit_board"
+    },
+    "f": {
+      "item": "crystalnexus:hyper_machine_frame"
+    },
+    "s": {
+      "item": "crystalnexus:stellar_stabilizer"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:stellar_stabilizer_assembly",
+    "count": 1
+  }
+}

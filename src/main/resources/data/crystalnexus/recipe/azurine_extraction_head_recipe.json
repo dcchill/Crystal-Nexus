@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sbs",
+    "pip",
+    "srs"
+  ],
+  "key": {
+    "s": {
+      "item": "crystalnexus:azurine_sheet"
+    },
+    "b": {
+      "item": "crystalnexus:azurine_bearing"
+    },
+    "p": {
+      "item": "crystalnexus:ceramic_plate"
+    },
+    "i": {
+      "item": "crystalnexus:azurine_impeller_pump"
+    },
+    "r": {
+      "item": "crystalnexus:synthetic_rubber"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:azurine_extraction_head",
+    "count": 1
+  }
+}

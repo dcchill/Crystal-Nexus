@@ -1,0 +1,26 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "heat_exchanger",
+  "inputs": [
+    {
+      "fluid": "crystalnexus:hot_coolant",
+      "amount": 200
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 200
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "crystalnexus:high_pressure_steam",
+      "amount": 200
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 200
+    }
+  ],
+  "duration": 20,
+  "energy_cost": 512
+}

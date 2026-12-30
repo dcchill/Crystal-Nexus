@@ -1,0 +1,34 @@
+{
+  "type": "crystalnexus:processing_line",
+  "input": {
+    "tag": "c:plates/copper"
+  },
+  "steps": [
+    {
+      "module": "apply_fluid",
+      "time": 40,
+      "energy_per_tick": 40,
+      "fluid": {
+        "fluid": "crystalnexus:resin",
+        "amount": 100
+      }
+    },
+    {
+      "module": "engrave",
+      "time": 40,
+      "energy_per_tick": 40
+    },
+    {
+      "module": "press",
+      "time": 20,
+      "energy_per_tick": 40,
+      "ingredient": {
+        "item": "minecraft:redstone"
+      }
+    }
+  ],
+  "result": {
+    "id": "crystalnexus:printed_circuit_board",
+    "count": 3
+  }
+}

@@ -33,7 +33,10 @@ public final class GravitationalArrayScreen extends AbstractContainerScreen<Grav
 			GravitationalArrayControllerBlockEntity.TANK_CAPACITY,
 			leftPos + FLUID_X, topPos + FLUID_Y, FLUID_WIDTH, FLUID_HEIGHT);
 	}
-	@Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) { }
+	@Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        var controller = menu.controller();
+        if (controller != null) graphics.drawString(font, font.plainSubstrByWidth(controller.getStatus(), 160), 8, 86, 0x404040, false);
+    }
 	@Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.render(graphics, mouseX, mouseY, partialTick);
 		GravitationalArrayControllerBlockEntity controller = menu.controller();

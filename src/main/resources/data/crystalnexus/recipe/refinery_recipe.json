@@ -7,7 +7,7 @@
     "ses"
   ],
   "key": {
-    "p": { "item": "crystalnexus:pipe_straight" },
+    "p": { "item": "crystalnexus:copper_fluid_pipe" },
     "m": { "item": "crystalnexus:crystal_machine_frame" },
     "s": { "tag": "c:stones" },
     "h": { "item": "crystalnexus:heating_coil" },

@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:radioactive_advancement",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:shielded_fluid_cask"
+    },
+    "title": {
+      "text": "Liquid Containment"
+    },
+    "description": {
+      "text": "Construct a shielded cask for radioactive process liquids."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:shielded_fluid_cask"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

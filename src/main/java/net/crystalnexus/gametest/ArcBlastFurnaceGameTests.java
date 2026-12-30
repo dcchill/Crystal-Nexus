@@ -134,33 +134,33 @@ public final class ArcBlastFurnaceGameTests {
         Map<String, ExpectedRecipe> expected = Map.ofEntries(
             Map.entry("arc_silicon", recipe(CrystalnexusModItems.SILICON.get(), 2,
                 Items.QUARTZ, CrystalnexusModItems.RAW_CARBON.get())),
-            Map.entry("arc_conductive_alloy", recipe(CrystalnexusModItems.CONDUCTIVE_ALLOY.get(), 2,
-                Items.REDSTONE, CrystalnexusModItems.RAW_CARBON.get())),
+            Map.entry("arc_conductive_alloy", recipe(CrystalnexusModItems.CONDUCTIVE_ALLOY.get(), 1,
+                Items.REDSTONE, CrystalnexusModItems.NITRILE.get())),
             Map.entry("arc_crystalized_alloy", recipe(CrystalnexusModItems.CRYSTALIZED_ALLOY.get(), 3,
                 CrystalnexusModItems.ANCIENT_CRYSTAL.get(), Items.IRON_INGOT)),
             Map.entry("arc_energized_silicon", recipe(CrystalnexusModItems.ENERGIZED_SILICON.get(), 1,
                 CrystalnexusModItems.SILICON.get(), CrystalnexusModItems.CONDUCTIVE_ALLOY.get())),
-            Map.entry("arc_carbon_composite", recipe(CrystalnexusModItems.CARBON_COMPOSITE.get(), 3,
-                Items.NETHERITE_SCRAP, CrystalnexusModItems.INVERTIUM_DUST.get())),
-            Map.entry("arc_recycle_iron_sheet", recipe(Items.IRON_INGOT, 2, CrystalnexusModItems.IRON_SHEET.get())),
-            Map.entry("arc_recycle_iron_rod", recipe(Items.IRON_INGOT, 2, CrystalnexusModItems.IRON_ROD.get())),
-            Map.entry("arc_recycle_azurine_sheet", recipe(CrystalnexusModItems.TITANIUM_INGOT.get(), 2,
+            Map.entry("arc_carbon_composite", recipe(CrystalnexusModItems.CARBON_COMPOSITE.get(), 9,
+                Items.NETHERITE_SCRAP, CrystalnexusModItems.RAW_CARBON.get())),
+            Map.entry("arc_recycle_iron_sheet", recipe(Items.IRON_INGOT, 1, CrystalnexusModItems.IRON_SHEET.get())),
+            Map.entry("arc_recycle_iron_rod", recipe(Items.IRON_INGOT, 1, CrystalnexusModItems.IRON_ROD.get())),
+            Map.entry("arc_recycle_azurine_sheet", recipe(CrystalnexusModItems.TITANIUM_INGOT.get(), 1,
                 CrystalnexusModItems.TITANIUM_SHEET.get())),
-            Map.entry("arc_recycle_azurine_rod", recipe(CrystalnexusModItems.TITANIUM_INGOT.get(), 2,
+            Map.entry("arc_recycle_azurine_rod", recipe(CrystalnexusModItems.TITANIUM_INGOT.get(), 1,
                 CrystalnexusModItems.TITANIUM_ROD.get())),
-            Map.entry("arc_recycle_copper_sheet", recipe(Items.COPPER_INGOT, 2,
+            Map.entry("arc_recycle_copper_sheet", recipe(Items.COPPER_INGOT, 1,
                 CrystalnexusModItems.COPPER_SHEET.get())),
-            Map.entry("arc_recycle_copper_rod", recipe(Items.COPPER_INGOT, 2,
+            Map.entry("arc_recycle_copper_rod", recipe(Items.COPPER_INGOT, 1,
                 CrystalnexusModItems.COPPER_ROD.get())),
-            Map.entry("arc_recycle_gold_sheet", recipe(Items.GOLD_INGOT, 2,
+            Map.entry("arc_recycle_gold_sheet", recipe(Items.GOLD_INGOT, 1,
                 CrystalnexusModItems.GOLD_SHEET.get())),
-            Map.entry("arc_recycle_gold_rod", recipe(Items.GOLD_INGOT, 2,
+            Map.entry("arc_recycle_gold_rod", recipe(Items.GOLD_INGOT, 1,
                 CrystalnexusModItems.GOLD_ROD.get())),
-            Map.entry("arc_recycle_carbon_fiber_rod", recipe(CrystalnexusModItems.CARBON_FIBER.get(), 2,
+            Map.entry("arc_recycle_carbon_fiber_rod", recipe(CrystalnexusModItems.CARBON_FIBER.get(), 1,
                 CrystalnexusModItems.CARBON_FIBER_ROD.get()))
         );
 
-        helper.assertTrue(loaded.size() == 21, "The Arc Blast Furnace must load its existing recipes plus the Dyson repair recipe");
+        helper.assertTrue(loaded.keySet().containsAll(expected.keySet()) && loaded.containsKey("arc_bulk_ferrosteel"), "The Arc Blast Furnace must load the original and industrial alloying recipes");
         for (Map.Entry<String, ExpectedRecipe> entry : expected.entrySet()) {
             RecipeHolder<ArcFurnaceRecipe> holder = loaded.get(entry.getKey());
             helper.assertTrue(holder != null && matches(entry.getValue(), holder.value(), helper),
@@ -179,25 +179,29 @@ public final class ArcBlastFurnaceGameTests {
         helper.assertTrue(controller.validateStructureNow(), "Arc Blast Furnace must form for recipe processing tests");
 
         process(helper, controllerPos, controller, new ItemStack(CrystalnexusModItems.GOLD_SHEET.get()), ItemStack.EMPTY,
-            Items.GOLD_INGOT, 2);
+            Items.GOLD_INGOT, 1);
         process(helper, controllerPos, controller, new ItemStack(CrystalnexusModItems.RAW_CARBON.get()),
             new ItemStack(Items.QUARTZ), CrystalnexusModItems.SILICON.get(), 2);
         process(helper, controllerPos, controller, ItemStack.EMPTY,
-            new ItemStack(CrystalnexusModItems.TITANIUM_SHEET.get()), CrystalnexusModItems.TITANIUM_INGOT.get(), 2);
+            new ItemStack(CrystalnexusModItems.TITANIUM_SHEET.get()), CrystalnexusModItems.TITANIUM_INGOT.get(), 1);
         process(helper, controllerPos, controller, new ItemStack(CrystalnexusModBlocks.TITANIUM_BLOCK.get(), 8), ItemStack.EMPTY,
             CrystalnexusModBlocks.TEMPERED_AZURINE_CASING.get().asItem(), 8);
         process(helper, controllerPos, controller, new ItemStack(CrystalnexusModItems.TUNGSTEN_DUST.get()),
-            ItemStack.EMPTY, CrystalnexusModItems.HOT_TUNGSTEN.get(), 1);
+            new ItemStack(CrystalnexusModItems.TITANIUM_CARBIDE_INGOT.get()), CrystalnexusModItems.HOT_TUNGSTEN.get(), 1);
+
+        process(helper, controllerPos, controller, new ItemStack(CrystalnexusModItems.TITANIUM_INGOT.get(), 4),
+            new ItemStack(CrystalnexusModItems.PRECISION_CARBON_CHARGE.get()), CrystalnexusModItems.TITANIUM_CARBIDE_INGOT.get(), 4);
 
         controller.setItem(0, new ItemStack(Items.QUARTZ));
         controller.setItem(1, new ItemStack(CrystalnexusModItems.RAW_CARBON.get()));
-        controller.setItem(2, new ItemStack(CrystalnexusModItems.SILICON.get(), 63));
+        int blockedCount = controller.getMaxStackSize() - 1;
+        controller.setItem(2, new ItemStack(CrystalnexusModItems.SILICON.get(), blockedCount));
         refillEnergy(controller);
         int energyBefore = controller.availableEnergy();
         for (int tick = 0; tick < 100; tick++)
             ArcFurnaceOnTickUpdateProcedure.execute(helper.getLevel(), helper.absolutePos(controllerPos));
         helper.assertTrue(controller.getItem(0).is(Items.QUARTZ) && controller.getItem(1).is(CrystalnexusModItems.RAW_CARBON.get())
-                && controller.getItem(2).getCount() == 63 && controller.availableEnergy() == energyBefore,
+                && controller.getItem(2).getCount() == blockedCount && controller.availableEnergy() == energyBefore,
             "A two-item output must not consume inputs or energy when only one output slot remains");
         helper.succeed();
     }

@@ -113,13 +113,16 @@ public final class PlasmaGeneratorControllerBlockEntity extends BlockEntity impl
 
         PlasmaGrid.Result grid = getGrid();
         int argonToDrain = (int) Math.floor(grid.argonPerTick() + argonRemainder);
-        boolean injecting = formed && grid.argonPerTick() > 0
-            && argonTank.getFluidAmount() >= argonToDrain && availableOutputCapacity(1) > 0;
+        int requiredCapacity = Math.max(1, grid.outputPerTick());
+        boolean maintenance = net.crystalnexus.util.MachineMaintenance.due(this);
+        boolean injecting = formed && !maintenance && grid.argonPerTick() > 0
+            && argonTank.getFluidAmount() >= argonToDrain && availableOutputCapacity(requiredCapacity) == requiredCapacity;
         double[] previousHeat = heat.clone();
         boolean rupture = PlasmaGrid.advanceHeat(heat, grid, injecting);
         if (!java.util.Arrays.equals(previousHeat, heat)) machineSync.changed();
         if (rupture) { plasmaArcFailure(serverLevel, List.copyOf(heatingCores)); return; }
         if (!formed) { updateOperating(false, 0, status.equals("Plasma Arc Failure") ? status : structureStatus); return; }
+        if (maintenance) { updateOperating(false, 0, "Maintenance required"); return; }
         if (grid.argonPerTick() == 0) { updateOperating(false, 0, "No Plasma Injectors"); return; }
         if (argonTank.getFluidAmount() < argonToDrain) { updateOperating(false, 0, "Waiting for Argon"); return; }
         if (!injecting) { updateOperating(false, 0, "Energy Output Full"); return; }
@@ -128,6 +131,7 @@ public final class PlasmaGeneratorControllerBlockEntity extends BlockEntity impl
         machineSync.changed();
         argonTank.drain(argonToDrain, IFluidHandler.FluidAction.EXECUTE);
         int generated = distributeEnergy(grid.outputPerTick());
+        net.crystalnexus.util.MachineMaintenance.recordWork(this, 4096L * grid.cells().stream().filter(cell -> PlasmaGrid.isInjector(cell.component())).count());
         updateOperating(true, generated, generated > 0 ? "Generating" : "No Plasma Extraction");
     }
 

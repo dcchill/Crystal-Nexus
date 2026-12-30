@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "php",
+    "mfm",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/azurine"
+    },
+    "h": {
+      "item": "crystalnexus:azurine_heating_coil"
+    },
+    "m": {
+      "item": "crystalnexus:azurine_impeller_pump"
+    },
+    "f": {
+      "item": "crystalnexus:azurine_machine_frame"
+    },
+    "c": {
+      "item": "crystalnexus:computation_node"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:distillation_tower",
+    "count": 1
+  }
+}

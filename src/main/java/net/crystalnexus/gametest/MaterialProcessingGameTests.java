@@ -30,7 +30,7 @@ public final class MaterialProcessingGameTests {
     @GameTest(template = "zero_point")
     public static void defaultAndAdvancedYields(GameTestHelper helper) {
         var catalog = MaterialProcessingCatalog.get(helper.getLevel());
-        var advanced = java.util.Optional.ofNullable(catalog.materials().get("chlorophyte")).orElseThrow();
+        var advanced = java.util.Optional.ofNullable(catalog.materials().get("iron")).orElseThrow();
         ItemStack source = BuiltInRegistries.ITEM.getTag(advanced.raw()).stream().flatMap(set -> set.stream()).findFirst()
             .or(() -> BuiltInRegistries.ITEM.getTag(advanced.ores()).stream().flatMap(set -> set.stream()).findFirst())
             .map(holder -> new ItemStack(holder.value())).orElseThrow();
@@ -43,14 +43,14 @@ public final class MaterialProcessingGameTests {
         for (int tick = 0; tick < 101; tick++)
             CrystalCrusherOnTickUpdateProcedure.execute(helper.getLevel(), absoluteCrusher.getX(),
                 absoluteCrusher.getY(), absoluteCrusher.getZ());
-        helper.assertTrue(crusher.getItem(1).is(CrystalnexusModItems.CHLOROPHYTE_DUST.get())
+        helper.assertTrue(crusher.getItem(1).is(CrystalnexusModItems.IRON_DUST.get())
                 && crusher.getItem(1).getCount() == 2,
-            "Crystal-tier crushing must begin Chlorophyte wet processing");
+            "Crystal-tier crushing must produce two iron dust");
 
         BlockPos chamberPos = new BlockPos(2, 1, 1);
         helper.setBlock(chamberPos, CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER.get());
         FluidChemicalReactionChamberBlockEntity chamber = helper.getBlockEntity(chamberPos);
-        chamber.setItem(0, crusher.getItem(1).copy());
+        chamber.setItem(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON));
         chamber.getTank(0).fill(new FluidStack(net.crystalnexus.init.CrystalnexusModFluids.SULFURIC_ACID.get(), 1000), IFluidHandler.FluidAction.EXECUTE);
         for (int i = 0; i < 4; i++) chamber.getEnergyStorage().receiveEnergy(1024, false);
         for (int tick = 0; tick < 100; tick++)
@@ -58,7 +58,7 @@ public final class MaterialProcessingGameTests {
         FluidStack slurry = chamber.getTank(2).getFluid();
         helper.assertTrue(chamber.getItem(0).isEmpty() && slurry.getAmount() == 1000
                 && MaterialProcessingCatalog.slurryMaterial(slurry).filter(advanced.id()::equals).isPresent(),
-            "Chlorophyte Dust and sulfuric acid must produce identified mineral slurry");
+            "Raw iron and sulfuric acid must produce identified mineral slurry");
 
         BlockPos refineryPos = new BlockPos(3, 1, 1);
         helper.setBlock(refineryPos, CrystalnexusModBlocks.REFINERY.get());
@@ -83,8 +83,8 @@ public final class MaterialProcessingGameTests {
                     absoluteSeparator.getY(), absoluteSeparator.getZ());
         }
         helper.assertTrue(separator.getItem(0).isEmpty() && separator.getItem(1).is(advanced.nugget())
-                && separator.getItem(1).getCount() == 33,
-            "Each of the three dust must separate into eleven nuggets");
+                && separator.getItem(1).getCount() == 27,
+            "Each of the three dust must separate into nine nuggets");
         helper.succeed();
     }
 
@@ -124,7 +124,7 @@ public final class MaterialProcessingGameTests {
             crystal.getEnergyStorage().receiveEnergy(1024, false);
         }
         
-        for (int i = 0; i < 2; i++) chlorophyte.getEnergyStorage().receiveEnergy(1024, false);
+        for (int i = 0; i < 8; i++) chlorophyte.getEnergyStorage().receiveEnergy(1024, false);
 
         BlockPos absoluteCrystal = helper.absolutePos(crystalPos);
         BlockPos absoluteChlorophyte = helper.absolutePos(chlorophytePos);
@@ -141,7 +141,7 @@ public final class MaterialProcessingGameTests {
                 && chlorophyte.getItem(1).getCount() == 2 && chlorophyte.getItem(0).isEmpty(),
             "Chlorophyte-tier crushers must unlock Invertium processing");
         helper.assertTrue(chlorophyte.getEnergyStorage().getEnergyStored() == 0,
-            "The crusher must run with the 2048 FE it actually extracts");
+            "Chlorophyte crushing must consume the full 8192 FE tier cost");
         helper.succeed();
     }
 

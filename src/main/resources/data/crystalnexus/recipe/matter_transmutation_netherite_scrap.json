@@ -31,5 +31,7 @@
   "output": {
     "id": "minecraft:netherite_scrap",
     "count": 1
-  }
+  },
+  "energy_cost": 2097152,
+  "duration": 200
 }

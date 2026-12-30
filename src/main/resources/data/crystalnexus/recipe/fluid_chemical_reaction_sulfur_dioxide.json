@@ -1,0 +1,15 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "crystalnexus:oxygen",
+    "amount": 250
+  },
+  "item_input_1": {
+    "item": "crystalnexus:sulfur_dust"
+  },
+  "item_input_1_count": 2,
+  "output": {
+    "fluid": "crystalnexus:sulfur_dioxide",
+    "amount": 250
+  }
+}

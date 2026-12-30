@@ -20,19 +20,19 @@ import java.util.List;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder("crystalnexus")
+@GameTestHolder("crystalnexus_cosmic")
 @PrefixGameTestTemplate(false)
 public final class GravitationalArrayGameTests {
     
     private static final BlockPos CONTROLLER = new BlockPos(0, 3, 5);
-    private static final BlockPos TUNGSTEN = new BlockPos(2, 3, 1);
-    private static final BlockPos CENTER_BLOCK = new BlockPos(5, 6, 5);
+    private static final BlockPos OBSIDRAX = new BlockPos(2, 3, 1);
+    private static final BlockPos CENTER_BLOCK = new BlockPos(5, 4, 5);
 
     private GravitationalArrayGameTests() {
     }
 
     @GameTest(template = "gravitational_array_new")
-    public static void validatesNbtWithEnergyInputAtTungstenPosition(GameTestHelper helper) {
+    public static void validatesNbtWithEnergyInputAtObsidraxPosition(GameTestHelper helper) {
         verify(helper);
     }
 
@@ -50,9 +50,9 @@ public final class GravitationalArrayGameTests {
         int[] plan = recipe.consumptionPlan(List.of(
             new ItemStack(CrystalnexusModItems.ENERGY_SINGULARITY.get()),
             new ItemStack(CrystalnexusModItems.COAL_SINGULARITY.get()),
-            new ItemStack(CrystalnexusModItems.IRON_SINGULARITY.get(), 2),
+            new ItemStack(CrystalnexusModItems.IRON_SINGULARITY.get()),
             new ItemStack(CrystalnexusModItems.GOLD_SINGULARITY.get())));
-        helper.assertTrue(plan.length == 4 && plan[0] == 1 && plan[1] == 1 && plan[2] == 2 && plan[3] == 1,
+        helper.assertTrue(plan.length == 4 && plan[0] == 1 && plan[1] == 1 && plan[2] == 1 && plan[3] == 1,
             "Yellow Dwarf inputs must work in any slot order");
         helper.assertTrue(recipe.temporalFluid() == 250_000 && recipe.energy() == 50_000_000L
                 && recipe.duration() == 1200 && recipe.output().is(CrystalnexusModItems.YELLOW_DWARF_STAR.get()),
@@ -67,22 +67,22 @@ public final class GravitationalArrayGameTests {
         
         helper.setBlock(CONTROLLER, Blocks.AIR);
         helper.setBlock(CONTROLLER, controllerState);
-        helper.setBlock(TUNGSTEN, CrystalnexusModBlocks.MACHINE_ENERGY_INPUT.get());
+        helper.setBlock(OBSIDRAX, CrystalnexusModBlocks.MACHINE_ENERGY_INPUT.get());
         GravitationalArrayControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
         controller.serverTick();
         helper.assertTrue(!controller.isFormed(),
             "The array must remain invalid until both an Energy Input and a Fluid Input are installed");
-        BlockPos fluidPos = findTungsten(helper);
+        BlockPos fluidPos = findObsidrax(helper);
         helper.setBlock(fluidPos, CrystalnexusModBlocks.MACHINE_FLUID_INPUT.get());
-        MachineEnergyInputBlockEntity energyInput = helper.getBlockEntity(TUNGSTEN);
+        MachineEnergyInputBlockEntity energyInput = helper.getBlockEntity(OBSIDRAX);
         MachineFluidInputBlockEntity fluidInput = helper.getBlockEntity(fluidPos);
-        fluidInput.getFluidInput().fill(new FluidStack(CrystalnexusModFluids.TEMPORAL_ESSENCE.get(), 1_000),
-            IFluidHandler.FluidAction.EXECUTE);
         helper.assertTrue(controller.validateStructureNow(),
             "The array must validate as soon as both port types are present");
+        helper.assertTrue(fluidInput.getFluidInput().fill(new FluidStack(CrystalnexusModFluids.TEMPORAL_ESSENCE.get(), 1_000),
+            IFluidHandler.FluidAction.EXECUTE) == 1_000, "A bound hatch must accept the full fluid transfer");
         controller.serverTick();
         helper.assertTrue(controller.isFormed(),
-            "The Structure NBT must accept an Energy Input at any Tungsten position");
+            "The Structure NBT must accept an Energy Input at any Obsidrax position");
         helper.assertTrue(energyInput.isBoundTo(helper.absolutePos(CONTROLLER)),
             "A validated Energy Input must bind to its active controller");
         helper.assertTrue(fluidInput.isBoundTo(helper.absolutePos(CONTROLLER)),
@@ -94,7 +94,7 @@ public final class GravitationalArrayGameTests {
             "A validated Fluid Input must relay Temporal Essence to its controller");
         controller.setItem(0, new ItemStack(CrystalnexusModItems.ENERGY_SINGULARITY.get()));
         controller.setItem(1, new ItemStack(CrystalnexusModItems.COAL_SINGULARITY.get()));
-        controller.setItem(2, new ItemStack(CrystalnexusModItems.IRON_SINGULARITY.get(), 2));
+        controller.setItem(2, new ItemStack(CrystalnexusModItems.IRON_SINGULARITY.get()));
         controller.setItem(3, new ItemStack(CrystalnexusModItems.GOLD_SINGULARITY.get()));
         energyInput.getEnergyStorage().receiveEnergy(20_480, false);
         energyInput.getEnergyStorage().receiveEnergy(20_480, false);
@@ -107,14 +107,25 @@ public final class GravitationalArrayGameTests {
             "Accumulated FE installments must advance crafting once the scheduled cost is met");
         helper.assertTrue(helper.getBlockState(CENTER_BLOCK).isAir(),
             "The exact template center must remain air");
+        // Continue to a complete batch using the real port transfer limits and scheduled costs.
+        controller.getTemporalFluidTank().fill(new FluidStack(CrystalnexusModFluids.TEMPORAL_ESSENCE.get(), 249_000), IFluidHandler.FluidAction.EXECUTE);
+        var recipe = helper.getLevel().getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.parse("crystalnexus:yellow_dwarf_star")).orElseThrow();
+        long remaining = ((GravitationalArrayRecipe) recipe.value()).energy() - controller.getConsumedEnergy() - controller.multiblockEnergyInput().getEnergyStored();
+        for (int tick = 0; tick < 3000 && controller.getItem(4).isEmpty(); tick++) {
+            remaining -= controller.multiblockEnergyInput().receiveEnergy((int) Math.min(Integer.MAX_VALUE, remaining), false);
+            controller.serverTick();
+        }
+        helper.assertTrue(remaining == 0 && controller.multiblockEnergyInput().getEnergyStored() == 0
+            && controller.getTemporalFluidTank().isEmpty() && controller.getItem(4).is(CrystalnexusModItems.YELLOW_DWARF_STAR.get()),
+            "Stellar forging must commit exactly the declared FE and Temporal Essence through its real ports");
         helper.succeed();
     }
 
-    private static BlockPos findTungsten(GameTestHelper helper) {
+    private static BlockPos findObsidrax(GameTestHelper helper) {
         for (int y = 1; y <= 11; y++) for (int x = 0; x < 11; x++) for (int z = 0; z < 11; z++) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!pos.equals(TUNGSTEN) && helper.getBlockState(pos).is(CrystalnexusModBlocks.TUNGSTEN_BLOCK.get())) return pos;
+            if (!pos.equals(OBSIDRAX) && helper.getBlockState(pos).is(CrystalnexusModBlocks.TUNGSTEN_BLOCK.get())) return pos;
         }
-        throw new IllegalStateException("Structure template has no second Tungsten position");
+        throw new IllegalStateException("Structure template has no second Obsidrax position");
     }
 }

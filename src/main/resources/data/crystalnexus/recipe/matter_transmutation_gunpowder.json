@@ -31,5 +31,7 @@
   "output": {
     "id": "minecraft:gunpowder",
     "count": 16
-  }
+  },
+  "energy_cost": 131072,
+  "duration": 120
 }

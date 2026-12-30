@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:regional_extraction",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:geotechnical_research_report"
+    },
+    "title": {
+      "text": "Geotechnical Research"
+    },
+    "description": {
+      "text": "Record sixteen completed wet extraction cycles."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:geotechnical_research_report"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -23,6 +23,11 @@ public class ParticleAcceleratorStatusTextProcedureProcedure {
 		double stallStored = be.getPersistentData().getDouble("stallStored");
 
 
+        String beamStatus = be.getPersistentData().getString("beamStatus");
+        if (stalled == 1) {
+            return "Magnet power " + (int) stallStored + " / " + (int) stallNeed + " FE";
+        }
+        if (!beamStatus.isEmpty()) return beamStatus;
 		if (formed == 0) {
 			return "Structure incomplete";
 		}

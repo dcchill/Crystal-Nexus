@@ -109,45 +109,41 @@ public final class ProcessingLineGameTests {
     @GameTest(template = "zero_point")
     public static void orderedProcessingSurvivesSaveAndBeltTransfer(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos pressPos = helper.absolutePos(new BlockPos(2, 3, 2));
-        BlockPos engraverPos = pressPos.east();
+        BlockPos assemblerPos = helper.absolutePos(new BlockPos(2, 3, 2));
+        BlockPos welderPos = assemblerPos.east();
         var state = CrystalnexusModBlocks.CONVEYER_BELT.get().defaultBlockState()
             .setValue(net.crystalnexus.block.ConveyerBeltBlock.FACING, net.minecraft.core.Direction.EAST);
-        level.setBlockAndUpdate(pressPos, state);
-        level.setBlockAndUpdate(engraverPos, state);
-        level.setBlockAndUpdate(pressPos.above(), CrystalnexusModBlocks.PROCESSING_PRESS_MODULE.get().defaultBlockState());
-        level.setBlockAndUpdate(engraverPos.above(), CrystalnexusModBlocks.PROCESSING_ENGRAVER_MODULE.get().defaultBlockState());
+        level.setBlockAndUpdate(assemblerPos, state);
+        level.setBlockAndUpdate(welderPos, state);
+        level.setBlockAndUpdate(assemblerPos.above(), CrystalnexusModBlocks.AUTOMATED_ASSEMBLER.get().defaultBlockState());
+        level.setBlockAndUpdate(welderPos.above(), CrystalnexusModBlocks.PROCESSING_WELDER_MODULE.get().defaultBlockState());
 
-        var pressBelt = (ConveyerBeltBaseBlockEntity) level.getBlockEntity(pressPos);
-        var press = (ProcessingModuleBlockEntity) level.getBlockEntity(pressPos.above());
-        press.saveWithFullMetadata(level.registryAccess());
-        press.setItem(0, new ItemStack(CrystalnexusModItems.DARK_MATTER.get(), 1));
-        press.energy().receiveEnergy(1_000, false);
-        pressBelt.setItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT, new ItemStack(CrystalnexusModItems.SILICON_WAFER.get()));
-        tickModule(pressBelt, 10);
-        helper.assertTrue(press.data().get(0) == 10 && press.energyStored() == 600,
-            "A powered press must advance over time and spend 40 FE per tick");
-        helper.assertTrue(press.getItem(0).getCount() == 1, "The press must hold dark matter until the timed step finishes");
-        var persisted = pressBelt.saveWithFullMetadata(level.registryAccess());
-        pressBelt.loadWithComponents(persisted, level.registryAccess());
-
-        press.energy().receiveEnergy(1_000, false);
-        tickModule(pressBelt, 30);
-        ItemStack inProgress = find(pressBelt, CrystalnexusModItems.SILICON_WAFER.get());
-        helper.assertTrue(!inProgress.isEmpty(), "Press must retain the in-progress item on the belt");
-        helper.assertTrue(press.getItem(0).isEmpty(), "The press must consume its supplied material");
+        var assemblerBelt = (ConveyerBeltBaseBlockEntity) level.getBlockEntity(assemblerPos);
+        var assembler = (ProcessingModuleBlockEntity) level.getBlockEntity(assemblerPos.above());
+        assembler.setItem(0, new ItemStack(CrystalnexusModItems.DARK_MATTER.get()));
+        assembler.energy().receiveEnergy(1_000, false);
+        assemblerBelt.setItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT, new ItemStack(CrystalnexusModItems.SILICON_WAFER.get()));
+        tickModule(assemblerBelt, 10);
+        helper.assertTrue(assembler.data().get(0) == 10 && assembler.energyStored() == 200,
+            "A powered assembler must advance over time and spend 80 FE per tick");
+        helper.assertTrue(assembler.getItem(0).getCount() == 1, "The assembler must hold dark matter until the timed step finishes");
+        var persisted = assemblerBelt.saveWithFullMetadata(level.registryAccess());
+        assemblerBelt.loadWithComponents(persisted, level.registryAccess());
+        chargeModule(assembler, 2400);
+        tickModule(assemblerBelt, 30);
+        ItemStack inProgress = find(assemblerBelt, CrystalnexusModItems.SILICON_WAFER.get());
+        helper.assertTrue(!inProgress.isEmpty() && assembler.getItem(0).isEmpty(), "Assembly must consume its material and retain the wafer");
         helper.runAfterDelay(20, () -> {
-            var engraverBelt = (ConveyerBeltBaseBlockEntity) level.getBlockEntity(engraverPos);
-            helper.assertTrue(pressBelt.isEmpty() && find(engraverBelt, CrystalnexusModItems.SILICON_WAFER.get()).getCount() == 1,
-                "The pressed wafer must move to the engraver without loss or duplication");
-            var engraver = (ProcessingModuleBlockEntity) level.getBlockEntity(engraverPos.above());
-            engraver.energy().receiveEnergy(1_000, false);
-            engraver.energy().receiveEnergy(1_000, false);
-            tickModule(engraverBelt, 40);
-            var wafer = find(engraverBelt, CrystalnexusModItems.SILICON_WAFER.get());
+            var welderBelt = (ConveyerBeltBaseBlockEntity) level.getBlockEntity(welderPos);
+            helper.assertTrue(assemblerBelt.isEmpty() && find(welderBelt, CrystalnexusModItems.SILICON_WAFER.get()).getCount() == 1,
+                "The assembled wafer must move to the welder without loss or duplication");
+            var welder = (ProcessingModuleBlockEntity) level.getBlockEntity(welderPos.above());
+            chargeModule(welder, 1600);
+            tickModule(welderBelt, 40);
+            var wafer = find(welderBelt, CrystalnexusModItems.SILICON_WAFER.get());
             helper.assertTrue(wafer.getCount() == 1 && wafer.getOrDefault(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                     net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getInt("CrystalNexusProcessingStep") == 2,
-                "The engraved wafer must advance to its singularity press step after transfer");
+                "The welded wafer must advance to its engraver step after transfer");
             helper.succeed();
         });
     }
@@ -291,32 +287,32 @@ public final class ProcessingLineGameTests {
 
     @GameTest(template = "zero_point")
     public static void celestialWaferCompletesAllSixStepsWithDifferentSingularities(GameTestHelper helper) {
-        var belts = waferLine(helper);
+        var belts = celestialLine(helper);
         var generated = net.crystalnexus.item.GeneratedSingularityItem.create(new ItemStack(net.minecraft.world.item.Items.DIAMOND));
         helper.assertTrue(!generated.isEmpty(), "Generated singularity fixture must have a material");
         var energy = new ItemStack(CrystalnexusModItems.ENERGY_SINGULARITY.get());
         energy.setDamageValue(7);
+        int work = ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT;
+        int[] ticks = {40, 40, 40, 40, 40, 20};
+        int[] costs = {3200, 1600, 1600, 3200, 1600, 800};
         for (var singularity : java.util.List.of(new ItemStack(CrystalnexusModItems.IRON_SINGULARITY.get()), energy, generated)) {
-            belts[0].clearContent();
-            belts[1].clearContent();
-            belts[0].setItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT, new ItemStack(CrystalnexusModItems.SILICON_WAFER.get()));
-            ItemStack[] materials = {new ItemStack(CrystalnexusModItems.DARK_MATTER.get()),
-                new ItemStack(CrystalnexusModItems.CARBON_FIBER.get()), singularity};
-            for (int step = 0; step < 6; step++) {
-                var belt = belts[step % 2];
+            for (var belt : belts) belt.clearContent();
+            belts[0].setItem(work, new ItemStack(CrystalnexusModItems.SILICON_WAFER.get()));
+            for (int step = 0; step < belts.length; step++) {
+                var belt = belts[step];
                 var module = (ProcessingModuleBlockEntity) helper.getLevel().getBlockEntity(belt.getBlockPos().above());
-                if (step % 2 == 0) module.setItem(0, materials[step / 2].copy());
-                module.energy().receiveEnergy(1_000, false);
-                module.energy().receiveEnergy(1_000, false);
-                tickModule(belt, 40);
-                var carried = belt.getItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT);
-                if (step % 2 == 0) helper.assertTrue(module.isEmpty(), "Each press must consume exactly its held ingredient");
-                if (step < 5) {
+                if (step == 0) module.setItem(0, new ItemStack(CrystalnexusModItems.DARK_MATTER.get()));
+                if (step == 3) module.setItem(0, singularity.copy());
+                chargeModule(module, costs[step]);
+                tickModule(belt, ticks[step]);
+                var carried = belt.getItem(work);
+                helper.assertTrue(module.energyStored() == 0 && module.material().isEmpty(), "Each step must pay its exact FE and consume its defined material");
+                if (step < belts.length - 1) {
                     helper.assertTrue(carried.is(CrystalnexusModItems.SILICON_WAFER.get()) && carried.getCount() == 1,
                         "Intermediate steps must keep the wafer on the belt without finishing early");
                     var saved = belt.saveWithFullMetadata(helper.getLevel().registryAccess());
                     belt.loadWithComponents(saved, helper.getLevel().registryAccess());
-                    transferWafer(belt, ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT, belts[(step + 1) % 2]);
+                    transferWafer(belt, work, belts[step + 1]);
                 } else helper.assertTrue(carried.is(CrystalnexusModItems.CELESTIAL_SILICON_WAFER.get())
                         && carried.getCount() == 1 && !hasProgress(carried),
                     "Only the sixth operation must produce one finished celestial wafer");
@@ -327,50 +323,74 @@ public final class ProcessingLineGameTests {
 
     @GameTest(template = "zero_point")
     public static void singularitiesProcessStackedWafersOneAtATime(GameTestHelper helper) {
-        var belts = waferLine(helper);
-        var press = (ProcessingModuleBlockEntity) helper.getLevel().getBlockEntity(belts[0].getBlockPos().above());
-        var engraver = (ProcessingModuleBlockEntity) helper.getLevel().getBlockEntity(belts[1].getBlockPos().above());
+        var belts = celestialLine(helper);
+        var assembler = (ProcessingModuleBlockEntity) helper.getLevel().getBlockEntity(belts[3].getBlockPos().above());
+        var welder = (ProcessingModuleBlockEntity) helper.getLevel().getBlockEntity(belts[4].getBlockPos().above());
+        var press = (ProcessingModuleBlockEntity) helper.getLevel().getBlockEntity(belts[5].getBlockPos().above());
+        int work = ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT;
         var wafers = new ItemStack(CrystalnexusModItems.SILICON_WAFER.get(), 2);
         var data = new net.minecraft.nbt.CompoundTag();
         data.putString("CrystalNexusProcessingRecipe", "crystalnexus:celestial_silicon_wafer");
-        data.putInt("CrystalNexusProcessingStep", 4);
+        data.putInt("CrystalNexusProcessingStep", 3);
         wafers.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(data));
-        belts[0].setItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT, wafers);
-        press.setItem(0, new ItemStack(CrystalnexusModItems.IRON_SINGULARITY.get()));
-        press.energy().receiveEnergy(1_000, false);
-        press.energy().receiveEnergy(1_000, false);
-        belts[0].setItem(3, new ItemStack(net.minecraft.world.item.Items.STONE));
-        tickModule(belts[0], 1);
-        helper.assertTrue(press.energyStored() == 2_000 && !press.isEmpty(),
+        belts[3].setItem(work, wafers);
+        assembler.setItem(0, new ItemStack(CrystalnexusModItems.IRON_SINGULARITY.get()));
+        chargeModule(assembler, 4000);
+        belts[3].setItem(work + 1, new ItemStack(net.minecraft.world.item.Items.STONE));
+        tickModule(belts[3], 1);
+        helper.assertTrue(assembler.energyStored() == 4000 && !assembler.material().isEmpty(),
             "A blocked exit must not consume power or a singularity");
-        belts[0].setItem(3, ItemStack.EMPTY);
-        tickModule(belts[0], 10);
-        var saved = belts[0].saveWithFullMetadata(helper.getLevel().registryAccess());
-        belts[0].loadWithComponents(saved, helper.getLevel().registryAccess());
-        tickModule(belts[0], 30);
-        helper.assertTrue(press.isEmpty() && press.energyStored() == 400
-                && belts[0].getItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT).getCount() == 1
-                && belts[0].getItem(3).getCount() == 1,
-            "One singularity must press one wafer, preserve its batch size through saving, and leave the remainder on the belt");
-        transferWafer(belts[0], 3, belts[1]);
-        engraver.energy().receiveEnergy(1_000, false);
-        engraver.energy().receiveEnergy(1_000, false);
-        tickModule(belts[1], 40);
-        var first = belts[1].removeItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT, 1);
-        press.setItem(0, new ItemStack(CrystalnexusModItems.ENERGY_SINGULARITY.get()));
-        press.energy().receiveEnergy(1_000, false);
-        press.energy().receiveEnergy(1_000, false);
-        tickModule(belts[0], 40);
-        helper.assertTrue(press.isEmpty() && press.energyStored() == 800, "A second wafer must consume a second singularity and its own power");
-        transferWafer(belts[0], ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT, belts[1]);
-        engraver.energy().receiveEnergy(1_000, false);
-        engraver.energy().receiveEnergy(1_000, false);
-        tickModule(belts[1], 40);
+        belts[3].setItem(work + 1, ItemStack.EMPTY);
+        tickModule(belts[3], 10);
+        var saved = belts[3].saveWithFullMetadata(helper.getLevel().registryAccess());
+        belts[3].loadWithComponents(saved, helper.getLevel().registryAccess());
+        tickModule(belts[3], 30);
+        helper.assertTrue(assembler.material().isEmpty() && assembler.energyStored() == 800
+                && belts[3].getItem(work).getCount() == 1 && belts[3].getItem(work + 1).getCount() == 1,
+            "One singularity must assemble one wafer, preserve its batch size through saving, and leave the remainder on the belt");
+        transferWafer(belts[3], work + 1, belts[4]);
+        chargeModule(welder, 1600);
+        tickModule(belts[4], 40);
+        transferWafer(belts[4], work, belts[5]);
+        chargeModule(press, 800);
+        tickModule(belts[5], 20);
+        var first = belts[5].removeItem(work, 1);
+        assembler.setItem(0, new ItemStack(CrystalnexusModItems.ENERGY_SINGULARITY.get()));
+        chargeModule(assembler, 4000);
+        tickModule(belts[3], 40);
+        helper.assertTrue(assembler.material().isEmpty() && assembler.energyStored() == 800, "A second wafer must consume a second singularity and its own power");
+        transferWafer(belts[3], work, belts[4]);
+        chargeModule(welder, 1600);
+        tickModule(belts[4], 40);
+        transferWafer(belts[4], work, belts[5]);
+        chargeModule(press, 800);
+        tickModule(belts[5], 20);
         helper.assertTrue(first.is(CrystalnexusModItems.CELESTIAL_SILICON_WAFER.get()) && first.getCount() == 1
-                && belts[1].getItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT).is(CrystalnexusModItems.CELESTIAL_SILICON_WAFER.get())
-                && belts[1].getItem(ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT).getCount() == 1 && belts[0].isEmpty(),
+                && belts[5].getItem(work).is(CrystalnexusModItems.CELESTIAL_SILICON_WAFER.get())
+                && belts[5].getItem(work).getCount() == 1 && belts[3].isEmpty(),
             "Two wafers and two singularities must yield exactly two finished wafers without losing the remainder");
         helper.succeed();
+    }
+
+    private static void chargeModule(ProcessingModuleBlockEntity module, int amount) {
+        while (module.energyStored() < amount) {
+            if (module.energy().receiveEnergy(amount - module.energyStored(), false) <= 0)
+                throw new IllegalStateException("Test module energy buffer too small");
+        }
+    }
+
+    private static ConveyerBeltBaseBlockEntity[] celestialLine(GameTestHelper helper) {
+        var blocks = java.util.List.of(CrystalnexusModBlocks.AUTOMATED_ASSEMBLER, CrystalnexusModBlocks.PROCESSING_WELDER_MODULE,
+            CrystalnexusModBlocks.PROCESSING_ENGRAVER_MODULE, CrystalnexusModBlocks.AUTOMATED_ASSEMBLER,
+            CrystalnexusModBlocks.PROCESSING_WELDER_MODULE, CrystalnexusModBlocks.PROCESSING_PRESS_MODULE);
+        var belts = new ConveyerBeltBaseBlockEntity[blocks.size()];
+        for (int i = 0; i < belts.length; i++) {
+            var pos = helper.absolutePos(new BlockPos(2 + i, 3, 2));
+            helper.getLevel().setBlockAndUpdate(pos, CrystalnexusModBlocks.CONVEYER_BELT.get().defaultBlockState());
+            helper.getLevel().setBlockAndUpdate(pos.above(), blocks.get(i).get().defaultBlockState());
+            belts[i] = (ConveyerBeltBaseBlockEntity) helper.getLevel().getBlockEntity(pos);
+        }
+        return belts;
     }
 
     @GameTest(template = "zero_point")
@@ -438,9 +458,49 @@ public final class ProcessingLineGameTests {
             }
             var result = recipe.getResultItem(level.registryAccess());
             var output = find(belts[belts.length - 1], result.getItem());
-            helper.assertTrue(output.is(result.getItem()) && output.getCount() == 1 && !hasProgress(output),
+            helper.assertTrue(output.is(result.getItem()) && output.getCount() == result.getCount() && !hasProgress(output),
                 "Each processing recipe must complete once with a clean output: " + recipes.get(r).id());
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "zero_point")
+    public static void expandedCircuitBatchesRespectStackLimitsAndPayForEveryInput(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var belts = waferLine(helper);
+        var press = (ProcessingModuleBlockEntity) level.getBlockEntity(belts[0].getBlockPos().above());
+        var engraver = (ProcessingModuleBlockEntity) level.getBlockEntity(belts[1].getBlockPos().above());
+        int work = ConveyerBeltBaseBlockEntity.PROCESSING_SEGMENT;
+        int exit = work + 1;
+        belts[0].setItem(work, new ItemStack(CrystalnexusModItems.SILICON.get(), 22));
+        press.setItem(0, new ItemStack(CrystalnexusModItems.PRINTED_CIRCUIT_BOARD.get(), 22));
+        belts[0].setItem(exit, new ItemStack(net.minecraft.world.item.Items.STONE));
+        press.energy().receiveEnergy(1000, false);
+        tickModule(belts[0], 1);
+        helper.assertTrue(press.energyStored() == 1000 && press.material().getCount() == 22,
+            "A split batch cannot spend power or boards while its handoff is blocked");
+        belts[0].setItem(exit, ItemStack.EMPTY);
+        int total = 0;
+        for (int batch = 0; batch < 2; batch++) {
+            int inputs = batch == 0 ? 21 : 1;
+            for (int tick = 0; tick < 20; tick++) {
+                press.energy().receiveEnergy(inputs * 40, false);
+                tickModule(belts[0], 1);
+            }
+            transferWafer(belts[0], batch == 0 ? exit : work, belts[1]);
+            for (int tick = 0; tick < 40; tick++) {
+                engraver.energy().receiveEnergy(inputs * 40, false);
+                tickModule(belts[1], 1);
+            }
+            ItemStack output = find(belts[1], CrystalnexusModItems.BLANK_CHIP.get());
+            helper.assertTrue(output.getCount() == inputs * 3 && !hasProgress(output)
+                    && output.getCount() <= output.getMaxStackSize() && engraver.energyStored() == 0,
+                "Each batch must expand into exactly three clean chips per fully paid input");
+            total += output.getCount();
+            belts[1].clearContent();
+        }
+        helper.assertTrue(total == 66 && press.material().isEmpty() && belts[0].isEmpty() && press.energyStored() == 1000,
+            "Splitting an expanded batch must preserve every item and FE debit");
         helper.succeed();
     }
 

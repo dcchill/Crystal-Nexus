@@ -7,6 +7,8 @@ import mezz.jei.api.recipe.transfer.IUniversalRecipeTransferHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import net.crystalnexus.client.gui.AssemblyLineScreen;
 import net.crystalnexus.network.AssemblyLineSlotsSet;
+import net.crystalnexus.network.AssemblyLineRecipeSelect;
+import net.crystalnexus.recipe.IndustrialProcessRecipe;
 import net.crystalnexus.world.inventory.AssemblyLineMenu;
 import net.crystalnexus.init.CrystalnexusModMenus;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +39,13 @@ public final class AssemblyLineJeiTransferHandler implements IUniversalRecipeTra
             if (node < 0) {
                 node = menu.controller.graph().nodes.stream().filter(candidate -> candidate.machine != 0)
                     .map(candidate -> candidate.id).findFirst().orElse(-1);
+            }
+            if (recipe instanceof IndustrialProcessRecipe process && node >= 0) {
+                final int target = node;
+                player.level().getRecipeManager().getAllRecipesFor(IndustrialProcessRecipe.Type.INSTANCE).stream()
+                    .filter(holder -> holder.value() == process).findFirst()
+                    .ifPresent(holder -> PacketDistributor.sendToServer(new AssemblyLineRecipeSelect(menu.containerId, target, holder.id().toString())));
+                return null;
             }
             if ((!inputs.isEmpty() || !outputs.isEmpty() || !inputFluids.isEmpty() || !outputFluids.isEmpty())
                 && node >= 0) {

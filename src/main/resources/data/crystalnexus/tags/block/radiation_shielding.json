@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "crystalnexus:reinforced_concrete",
+    "crystalnexus:reactor_block",
+    "crystalnexus:carbon_glass",
+    "crystalnexus:ferrosteel_block",
+    "crystalnexus:reactor_computer",
+    "crystalnexus:reactor_control_rod",
+    "crystalnexus:reactor_waste_output",
+    "crystalnexus:multiblock_item_input",
+    "crystalnexus:multiblock_item_output",
+    "crystalnexus:multiblock_fluid_output",
+    "crystalnexus:machine_fluid_input",
+    "crystalnexus:machine_energy_output",
+    "crystalnexus:shielded_waste_drum",
+    "crystalnexus:shielded_fluid_cask",
+    "crystalnexus:neutron_shield"
+  ]
+}

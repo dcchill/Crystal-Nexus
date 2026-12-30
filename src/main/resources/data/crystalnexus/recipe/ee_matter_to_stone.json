@@ -1,15 +1,44 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "a"
-  ],
-  "key": {
-    "a": {
+  "type": "crystalnexus:matter_transmutation",
+  "ingredients": [
+    {
       "item": "crystalnexus:ee_matter"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "item": "minecraft:cobblestone"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
     }
-  },
-  "result": {
+  ],
+  "integers": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "energy_cost": 32768,
+  "duration": 80,
+  "output": {
     "id": "minecraft:stone",
     "count": 16
   }

@@ -1,0 +1,9 @@
+{
+  "parent": "crystalnexus:block/tiered_machine",
+  "textures": {
+    "front": "crystalnexus:block/industrial_turbine_on",
+    "side": "crystalnexus:block/insulated_azurine_casing",
+    "top": "crystalnexus:block/insulated_azurine_casing",
+    "bottom": "crystalnexus:block/insulated_azurine_casing"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:carbon_electronics",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:omega_chip"
+    },
+    "title": {
+      "text": "Precision Electronics"
+    },
+    "description": {
+      "text": "Fabricate an Omega Chip for advanced machines."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "manufactured": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:omega_chip"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

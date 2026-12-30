@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "clc",
+    "hfh",
+    "clc"
+  ],
+  "key": {
+    "c": {
+      "item": "crystalnexus:ferrosteel_electric_motor"
+    },
+    "l": {
+      "item": "crystalnexus:energy_cable_mk_2"
+    },
+    "h": {
+      "item": "crystalnexus:hyper_energy_cable"
+    },
+    "f": {
+      "item": "crystalnexus:ferrosteel_machine_frame"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:ferrosteel_transformer",
+    "count": 1
+  }
+}

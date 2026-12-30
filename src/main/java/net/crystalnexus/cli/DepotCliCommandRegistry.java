@@ -39,6 +39,9 @@ public final class DepotCliCommandRegistry {
         register(command("recipe", List.of("recipes"), "recipe add <machine> <output> <count> <input> <count>...|list <item>|prefer <item> <number>|clear <item>", "Manage recursive crafting recipe preferences", DepotCliCommand.Permission.CRAFT, true, this::recipe));
         register(command("machine", List.of("machines"), "machine list <item>|prefer <item> <number>|clear <item>|balance on|off", "Choose machines and load balancing", DepotCliCommand.Permission.CRAFT, true, this::machine));
         register(command("process", List.of("processing"), "process <item> <amount>|list|add <output_id> <count> <input_id> <count>...|remove <output_id>", "Process items with external machines", DepotCliCommand.Permission.CRAFT, true, this::process));
+        register(command("stock", List.of(), "stock [list|set <item> <low> <high> [craft|process]|remove <item>|on <item>|off <item>]", "Maintain inventory targets with automatic refills", DepotCliCommand.Permission.CRAFT, true, this::stock));
+        register(command("plan", List.of(), "plan <item> <amount>", "Preview material demand, machine routes and estimated production work", DepotCliCommand.Permission.VIEW, true, this::planProduction));
+        register(command("factory", List.of(), "factory [all|blocked]", "Inspect connected factory machines", DepotCliCommand.Permission.VIEW, true, this::factoryStatus));
         register(command("queue", List.of(), "queue [clear|cancel <id>]", "Show or cancel crafting jobs", DepotCliCommand.Permission.VIEW, true, this::queue));
         register(command("jei", List.of("show"), "jei [--machine <id>] <item> [<amount>]", "Open JEI recipes for an item, or autofill craft command", DepotCliCommand.Permission.VIEW, false, this::jeiCmd));
         register(command("clear", List.of("cls"), "clear", "Clear local terminal output", DepotCliCommand.Permission.VIEW, false, (ctx, args) -> DepotCliCommandResult.ok("Output cleared.")));
@@ -93,6 +96,9 @@ public final class DepotCliCommandRegistry {
         if (command == null || !context.connected()) return List.of();
         String current = trailingSpace ? "" : tokens.getLast().toLowerCase(Locale.ROOT);
         String base = trailingSpace ? raw : raw.substring(0, Math.max(0, raw.lastIndexOf(' ') + 1));
+        if (command.name().equals("stock") && (tokens.size() == 1 || tokens.size() == 2 && !trailingSpace))
+            return List.of("list", "set", "remove", "on", "off").stream()
+                .filter(value -> value.startsWith(current)).map(base::concat).toList();
         if (command.name().equals("take") || command.name().equals("send") || command.name().equals("find")) {
             List<String> filters = command.name().equals("find")
                     ? List.of("mod:", "tag:", "amount>", "amount<") : List.of();
@@ -114,9 +120,12 @@ public final class DepotCliCommandRegistry {
                     .limit(12 - suggestions.size()).map(base::concat).forEach(suggestions::add);
             return suggestions;
         }
-        if (command.name().equals("craft")) {
+        if (command.name().equals("factory")) {
+            return List.of("all", "blocked").stream().filter(value -> value.startsWith(current)).map(base::concat).toList();
+        }
+        if (command.name().equals("craft") || command.name().equals("plan")) {
             return DepotCraftingService.availableRecipes(context.player()).stream()
-                    .filter(candidate -> !candidate.processing())
+                    .filter(candidate -> command.name().equals("plan") || !candidate.processing())
                     .map(DepotCraftingService.AvailableRecipe::output)
                 .filter(stack -> !stack.isEmpty()).flatMap(stack -> java.util.stream.Stream.of(
                     BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
@@ -212,6 +221,7 @@ public final class DepotCliCommandRegistry {
             lines.add("Machine Load Balancing: " + (context.depot().isMachineLoadBalancing() ? "On" : "Off"));
             lines.add("JEI Machine Recipes: " + DepotJeiRecipeCache.recipes(context.player()).size());
             lines.add("Processing Patterns: " + context.depot().getProcessingPatterns().size());
+            lines.add(stockSummary(context.depot()));
             lines.add("Crafting Service: " + (processors > 0 ? "Available" : "Unavailable"));
         }
         lines.add("");
@@ -250,9 +260,48 @@ public final class DepotCliCommandRegistry {
         lines.add("Machine Load Balancing: " + (context.depot().isMachineLoadBalancing() ? "On" : "Off"));
         lines.add("JEI Machine Recipes: " + DepotJeiRecipeCache.recipes(context.player()).size());
         lines.add("Processing Patterns: " + context.depot().getProcessingPatterns().size());
+        lines.add(stockSummary(context.depot()));
         lines.add("Crafting Service: " + (processors > 0 ? "Available" : "Unavailable"));
         lines.add("Active Crafting Jobs: " + context.depot().getCraftingJobs().size() + "/"
                 + DepotNetwork.craftingJobCapacity(context.player()));
+        return new DepotCliCommandResult(lines);
+    }
+
+    private DepotCliCommandResult planProduction(DepotCliCommandContext context, List<String> args) {
+        ParsedItemAmount parsed = itemAmount(args);
+        if (parsed == null || parsed.amount() > 4096) return itemSyntax("plan <item> <amount (1-4096)>");
+        DepotItemResolver.Result resolved = DepotItemResolver.registry(parsed.query());
+        if (!resolved.found()) return DepotItemResolver.unresolved(parsed.query(), resolved);
+        if (context.depot().getCount(resolved.match().id()) >= parsed.amount())
+            return DepotCliCommandResult.info(format(parsed.amount()) + " " + resolved.match().id() + " already available in storage.");
+        var preview = DepotCraftingService.preview(context.player(), context.depot(), resolved.match().item(), parsed.amount());
+        List<String> lines = new ArrayList<>();
+        lines.add("Production plan: " + format(parsed.amount()) + " " + resolved.match().id());
+        lines.add(preview.success() ? preview.startable() ? "Materials and routes available" : "Plan available; waiting for processor capacity" : "Production blocked");
+        if (preview.success()) {
+            lines.add("Scheduled work: " + format(preview.totalWork()) + " work units; "
+                + (preview.estimatedTicks() == Long.MAX_VALUE ? "waiting for a processor" : "scheduler estimate " + format(preview.estimatedTicks()) + " ticks"));
+        }
+        for (var node : preview.nodes().stream().limit(30).toList()) {
+            String route = node.selectedMachine() == null ? "" : " via " + node.selectedMachine();
+            lines.add(node.source() + " · " + format(node.required()) + " " + node.itemId()
+                + " (stored " + format(node.stored()) + ")" + route);
+        }
+        if (preview.nodes().size() > 30) lines.add("Open the crafting preview for the remaining " + (preview.nodes().size() - 30) + " nodes.");
+        lines.addAll(preview.details());
+        return new DepotCliCommandResult(lines);
+    }
+
+    private DepotCliCommandResult factoryStatus(DepotCliCommandContext context, List<String> args) {
+        if (args.size() > 1 || !args.isEmpty() && !List.of("all", "blocked").contains(args.getFirst().toLowerCase(Locale.ROOT)))
+            return syntax("factory [all|blocked]");
+        boolean blockedOnly = !args.isEmpty() && args.getFirst().equalsIgnoreCase("blocked");
+        var readings = DepotNetwork.processingMachines(context.player()).stream()
+            .map(endpoint -> net.crystalnexus.factory.FactoryTelemetry.sample(endpoint.level(), endpoint.pos())).toList();
+        long blocked = readings.stream().filter(net.crystalnexus.factory.FactoryTelemetry.Reading::fault).count();
+        List<String> lines = new ArrayList<>();
+        lines.add("Factory: " + readings.size() + " connected machines · " + blocked + " blocked");
+        readings.stream().filter(reading -> !blockedOnly || reading.fault()).limit(24).forEach(reading -> lines.add(reading.line()));
         return new DepotCliCommandResult(lines);
     }
 
@@ -667,6 +716,63 @@ public final class DepotCliCommandRegistry {
         return syntax("process <item> <amount>|list|add <output_id> <count> <input_id> <count>...|remove <output_id>");
     }
 
+    private static String stockSummary(DepotSavedData depot) {
+        var targets = depot.getStockTargets();
+        return "Stock Targets: " + targets.size() + " (" + targets.stream()
+            .filter(net.crystalnexus.automation.DepotStockTarget::refilling).count() + " refilling)";
+    }
+
+    private DepotCliCommandResult stock(DepotCliCommandContext context, List<String> args) {
+        String usage = "stock [list|set <item> <low> <high> [craft|process]|remove <item>|on <item>|off <item>]";
+        if (args.isEmpty() || args.size() == 1 && args.getFirst().equalsIgnoreCase("list")) {
+            List<String> lines = new ArrayList<>();
+            lines.add("Stock targets (" + context.depot().getStockTargets().size() + "/" + DepotSavedData.MAX_STOCK_TARGETS + ")");
+            for (var target : context.depot().getStockTargets()) {
+                lines.add(target.itemId() + " | " + format(context.depot().getCount(target.itemId()))
+                    + " | " + target.low() + "–" + target.high() + " | " + (target.processing() ? "process" : "craft")
+                    + " | " + target.status());
+            }
+            if (lines.size() == 1) lines.add("Use stock set to add a target.");
+            return new DepotCliCommandResult(lines);
+        }
+        String operation = args.getFirst().toLowerCase(Locale.ROOT);
+        if (operation.equals("set") && (args.size() == 4 || args.size() == 5)) {
+            var resolved = DepotItemResolver.registry(args.get(1));
+            if (!resolved.found()) return DepotItemResolver.unresolved(args.get(1), resolved);
+            Long low = parseLong(args.get(2)), high = parseLong(args.get(3));
+            if (low == null || high == null || low < 0 || high <= low
+                    || high > net.crystalnexus.automation.DepotStockTarget.MAX_TARGET)
+                return DepotCliCommandResult.error("Use levels 0 <= low < high <= " + net.crystalnexus.automation.DepotStockTarget.MAX_TARGET + ".");
+            String mode = args.size() == 5 ? args.get(4).toLowerCase(Locale.ROOT) : "craft";
+            if (!mode.equals("craft") && !mode.equals("process")) return syntax(usage);
+            var target = new net.crystalnexus.automation.DepotStockTarget(resolved.match().id(), low.intValue(),
+                high.intValue(), mode.equals("process"));
+            return context.depot().putStockTarget(target)
+                ? DepotCliCommandResult.ok("Stock target saved for " + resolved.match().name() + " (" + low + "–" + high + ").")
+                : DepotCliCommandResult.error("Stock target limit reached.");
+        }
+        if (args.size() == 2 && (operation.equals("remove") || operation.equals("on") || operation.equals("off"))) {
+            ResourceLocation id = ResourceLocation.tryParse(args.get(1));
+            if (id == null || context.depot().getStockTarget(id) == null) {
+                var resolved = DepotItemResolver.registry(args.get(1));
+                if (!resolved.found()) return DepotItemResolver.unresolved(args.get(1), resolved);
+                id = resolved.match().id();
+            }
+            var target = context.depot().getStockTarget(id);
+            if (target == null) return DepotCliCommandResult.warn("No stock target for " + id);
+            if (operation.equals("remove")) context.depot().removeStockTarget(id);
+            else context.depot().putStockTarget(target.enabled(operation.equals("on")));
+            return DepotCliCommandResult.ok("Stock target " + (operation.equals("remove") ? "removed" :
+                operation.equals("on") ? "enabled" : "disabled") + ": " + id);
+        }
+        return syntax(usage);
+    }
+
+    private static String resourceAmount(ResourceLocation id, long amount) {
+        ResourceLocation fluid = DepotSavedData.fluidId(id);
+        return fluid == null ? amount + " " + id.getPath() : amount + " mB " + fluid.getPath();
+    }
+
     private DepotCliCommandResult queue(DepotCliCommandContext context, List<String> args) {
         if (args.isEmpty()) {
             List<DepotSavedData.CraftingJob> jobs = context.depot().getCraftingJobs();
@@ -680,8 +786,18 @@ public final class DepotCliCommandRegistry {
                 long complete = job.totalWork() - job.remainingWork();
                 long percent = job.totalWork() <= 0 ? 0 : Math.min(100, Math.round(complete * 100.0 / job.totalWork()));
                 DepotSavedData.CraftingStep step = job.currentStep();
-                String state = step != null && step.processing() ? "machine" : processors <= 0 ? "paused"
-                        : duration(ticks) + " remaining";
+                String state;
+                if (processors <= 0) state = "waiting for powered processor";
+                else if (step != null && step.processing()) {
+                    var task = context.depot().getProcessingTask(job.id());
+                    if (task == null) state = "waiting for compatible machine";
+                    else if (!task.remainingInputs().isEmpty())
+                        state = "feeding " + task.remainingInputs().stream().limit(2).map(entry -> resourceAmount(entry.itemId(), entry.count()))
+                            .collect(java.util.stream.Collectors.joining(", ")) + " at " + task.machinePos().toShortString();
+                    else state = "awaiting " + task.remainingOutputs().entrySet().stream()
+                        .limit(2).map(entry -> resourceAmount(entry.getKey(), entry.getValue())).collect(java.util.stream.Collectors.joining(", "))
+                        + " at " + task.machinePos().toShortString();
+                } else state = duration(ticks) + " remaining";
                 lines.add("Job #" + job.id() + ": " + job.amount() + " " + output.getHoverName().getString()
                         + " | " + percent + "% | " + state);
             }

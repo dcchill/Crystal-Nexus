@@ -8,16 +8,16 @@
   ],
   "key": {
     "P": {
-      "item": "crystalnexus:impeller_pump"
+      "item": "crystalnexus:copper_fluid_pipe"
     },
     "a": {
       "tag": "c:plates/iron"
     },
     "b": {
-      "item": "crystalnexus:pipe_junction"
+      "item": "crystalnexus:copper_fluid_pipe"
     },
     "c": {
-      "item": "crystalnexus:turbine"
+      "item": "minecraft:bucket"
     },
     "d": {
       "item": "crystalnexus:machine_frame"

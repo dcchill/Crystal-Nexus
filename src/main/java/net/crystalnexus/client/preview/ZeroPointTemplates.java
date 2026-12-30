@@ -9,6 +9,7 @@ import java.util.List;
 public class ZeroPointTemplates {
 
     public static List<ZeroPointPreviewRenderer.GhostBlock> getTemplate(String id) {
+        if (net.crystalnexus.multiblock.ZeroPointLayout.PREVIEW.equals(id)) return ContainmentTemplate.BLOCKS;
         if (!"zeropoint_multiblock_v1".equals(id)) return List.of();
 
         ArrayList<ZeroPointPreviewRenderer.GhostBlock> out = new ArrayList<>(512);
@@ -270,6 +271,13 @@ public class ZeroPointTemplates {
 
 
         return out;
+    }
+
+    private static final class ContainmentTemplate {
+        private static final List<ZeroPointPreviewRenderer.GhostBlock> BLOCKS =
+            net.crystalnexus.multiblock.ZeroPointLayout.blocks().stream()
+                .map(entry -> new ZeroPointPreviewRenderer.GhostBlock(entry.offset().getX(), entry.offset().getY(),
+                    entry.offset().getZ(), entry.state())).toList();
     }
 
     private static void add(List<ZeroPointPreviewRenderer.GhostBlock> out,

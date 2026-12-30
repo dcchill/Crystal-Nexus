@@ -2,7 +2,8 @@ package net.crystalnexus.block.entity;
 
 
 import net.crystalnexus.config.CrystalnexusConfig;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
+import net.crystalnexus.util.MachineSync;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -33,7 +34,8 @@ import java.util.stream.IntStream;
 import io.netty.buffer.Unpooled;
 
 public class MatterTransmutationTableBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
-	private NonNullList<ItemStack> stacks = NonNullList.withSize(9 + 4, ItemStack.EMPTY);
+	public final MachineSync machineSync = new MachineSync(this);
+    private NonNullList<ItemStack> stacks = NonNullList.withSize(9 + 4, ItemStack.EMPTY);
 
 	public MatterTransmutationTableBlockEntity(BlockPos position, BlockState state) {
 		super(CrystalnexusModBlockEntities.MATTER_TRANSMUTATION_TABLE.get(), position, state);
@@ -42,7 +44,8 @@ public class MatterTransmutationTableBlockEntity extends RandomizableContainerBl
 	public static void tick(Level level, BlockPos pos, BlockState state, MatterTransmutationTableBlockEntity blockEntity) {
 		if (level.isClientSide())
 			return;
-		MatterTransmutationTableOnTickUpdateProcedure.execute(level, pos.getX(), pos.getY(), pos.getZ());
+        blockEntity.machineSync.tick();
+        MatterTransmutationTableOnTickUpdateProcedure.execute(level, pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	@Override
@@ -154,29 +157,10 @@ public class MatterTransmutationTableBlockEntity extends RandomizableContainerBl
 		return true;
 	}
 
-	private final EnergyStorage energyStorage = new EnergyStorage(CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_TABLE.capacity(), CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_TABLE.maxReceive(), CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_TABLE.maxExtract(), 0) {
-		@Override
-		public int receiveEnergy(int maxReceive, boolean simulate) {
-			int retval = super.receiveEnergy(maxReceive, simulate);
-			if (!simulate) {
-				setChanged();
-				level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
-			}
-			return retval;
-		}
+    private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this,
+        CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_TABLE.capacity(),
+        CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_TABLE.maxReceive(),
+        CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_TABLE.maxExtract(), machineSync::dataChanged);
 
-		@Override
-		public int extractEnergy(int maxExtract, boolean simulate) {
-			int retval = super.extractEnergy(maxExtract, simulate);
-			if (!simulate) {
-				setChanged();
-				level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
-			}
-			return retval;
-		}
-	};
-
-	public EnergyStorage getEnergyStorage() {
-		return energyStorage;
-	}
+    public ProcessEnergyStorage getEnergyStorage() { return energyStorage; }
 }

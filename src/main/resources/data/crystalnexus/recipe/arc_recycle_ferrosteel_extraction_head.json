@@ -1,0 +1,16 @@
+{
+  "type": "crystalnexus:arc_furnace",
+  "ingredients": [
+    {
+      "item": "crystalnexus:ferrosteel_extraction_head"
+    }
+  ],
+  "ingredient_counts": [
+    1
+  ],
+  "output": {
+    "id": "crystalnexus:ferrosteel_ingot",
+    "count": 1
+  },
+  "minimum_arc_furnace_tier": 2
+}

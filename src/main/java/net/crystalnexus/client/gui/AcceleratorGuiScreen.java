@@ -27,7 +27,7 @@ public class AcceleratorGuiScreen extends HolographicMachineScreen<AcceleratorGu
 		this.y = container.y;
 		this.z = container.z;
 		this.entity = container.entity;
-		this.imageWidth = 176;
+		this.imageWidth = 294;
 		this.imageHeight = 166;
 	}
 
@@ -51,7 +51,12 @@ public class AcceleratorGuiScreen extends HolographicMachineScreen<AcceleratorGu
 		RenderSystem.defaultBlendFunc();
 		machineBackground(guiGraphics);
 
-		machineProgress(guiGraphics, MachineGuiWidgets.progress(world, new net.minecraft.core.BlockPos(menu.x, menu.y, menu.z)));
+        machineProgress(guiGraphics, MachineGuiWidgets.progress(world, new net.minecraft.core.BlockPos(menu.x, menu.y, menu.z)));
+        if (world.getBlockEntity(machinePosition()) instanceof net.crystalnexus.block.entity.ParticleAcceleratorControllerBlockEntity accelerator) {
+            machineTank(guiGraphics, accelerator.coolant().getFluid(), accelerator.coolant().getCapacity(), leftPos + 180, topPos + 28, 16, 20);
+            machineTank(guiGraphics, accelerator.reagent().getFluid(), accelerator.reagent().getCapacity(), leftPos + 180, topPos + 64, 16, 20);
+            machineTank(guiGraphics, accelerator.hotCoolant().getFluid(), accelerator.hotCoolant().getCapacity(), leftPos + 180, topPos + 100, 16, 20);
+        }
 		RenderSystem.disableBlend();
 
         MachineGuiWidgets.finishBackground(guiGraphics);
@@ -68,11 +73,25 @@ public class AcceleratorGuiScreen extends HolographicMachineScreen<AcceleratorGu
 
 	@Override
 	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-		guiGraphics.drawString(this.font, ParticleAcceleratorStatusTextProcedureProcedure.execute(world, x, y, z), 7, 67, 0xE3F3FF, false);
+        guiGraphics.drawString(font, ParticleAcceleratorStatusTextProcedureProcedure.execute(world, x, y, z), 7, 67, 0xE3F3FF, false);
+        if (world.getBlockEntity(machinePosition()) instanceof net.crystalnexus.block.entity.ParticleAcceleratorControllerBlockEntity accelerator) {
+            tankLabel(guiGraphics, accelerator.coolant(), "Cooling water", 28);
+            tankLabel(guiGraphics, accelerator.reagent(), "Beam reagent", 64);
+            tankLabel(guiGraphics, accelerator.hotCoolant(), "Hot coolant", 100);
+            var data = accelerator.getPersistentData();
+            guiGraphics.drawString(font, data.getInt("beamFE") + " FE/t", 180, 138, 0xE3F3FF, false);
+            guiGraphics.drawString(font, ((int) data.getDouble("magCount")) + " magnets", 180, 150, 0xE3F3FF, false);
+        }
 	}
 
-	@Override
-	public void init() {
+    private void tankLabel(GuiGraphics graphics, net.neoforged.neoforge.fluids.capability.templates.FluidTank tank, String empty, int y) {
+        String name = tank.isEmpty() ? empty : tank.getFluid().getHoverName().getString();
+        graphics.drawString(font, font.plainSubstrByWidth(name, 88), 200, y, 0xE3F3FF, false);
+        graphics.drawString(font, tank.getFluidAmount() + " mB", 200, y + 11, 0xADBDD0, false);
+    }
+
+    @Override
+    public void init() {
 		super.init();
 	}
     @Override protected net.minecraft.core.BlockPos machinePosition() { return new net.minecraft.core.BlockPos(menu.x, menu.y, menu.z); }

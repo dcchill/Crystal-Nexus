@@ -7,7 +7,6 @@ import net.crystalnexus.jei_recipes.RefiningRecipe;
 import net.crystalnexus.processing.MaterialProcessingCatalog;
 import net.crystalnexus.util.MachineUpgradeHelper;
 import net.crystalnexus.processing.MachineTier;
-import net.crystalnexus.config.CrystalnexusConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +28,7 @@ public final class RefineryOnTickUpdateProcedure {
     private static boolean executeSingle(ServerLevel level, BlockPos pos) {
         boolean completed = false;
         if (!(level.getBlockEntity(pos) instanceof RefineryBlockEntity refinery)) return false;
+        if (net.crystalnexus.util.MachineMaintenance.due(refinery)) { setActive(level, pos, false); return false; }
         emptyContainer(refinery);
         var upgrade = MachineUpgradeHelper.upgrades(refinery, 2, 3);
         MachineTier machineTier = MachineTier.from(level.getBlockState(pos));
@@ -40,7 +40,7 @@ public final class RefineryOnTickUpdateProcedure {
         FluidStack fluidOutput = recipe == null ? FluidStack.EMPTY : (recipe.fluidOutput().map(net.crystalnexus.jei_recipes.FluidChemicalReactionRecipe.FluidAmount::stack).orElse(FluidStack.EMPTY)).copy();
         boolean fluidReady = fluidOutput.isEmpty() || refinery.getTank(1).fill(fluidOutput, IFluidHandler.FluidAction.SIMULATE) == fluidOutput.getAmount();
         if (recipe == null || (output.isEmpty() && recipe.fluidOutput().isEmpty()) || !fluidReady
-                || refinery.getEnergyStorage().getEnergyStored() < Math.min(energyCost, CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.maxExtract())
+                || refinery.getEnergyStorage().getEnergyStored() < energyCost
                 || (!output.isEmpty() && !net.crystalnexus.util.MachineItemStorage.fits(refinery, 1, output))) {
             setActive(level, pos, false);
             refinery.getPersistentData().putDouble("maxProgress", cookTime);
@@ -53,6 +53,7 @@ public final class RefineryOnTickUpdateProcedure {
         refinery.getPersistentData().putDouble("progress", progress);
         if (progress < cookTime) { sync(level, pos, refinery); return false; }
 
+        if (!refinery.getEnergyStorage().consume(energyCost)) return false;
         refinery.getTank(0).drain(recipe.input().amount(), IFluidHandler.FluidAction.EXECUTE);
         recipe.itemInput().ifPresent(ingredient -> refinery.getItem(0).shrink(1));
         if (!output.isEmpty()) {
@@ -61,7 +62,6 @@ public final class RefineryOnTickUpdateProcedure {
             refinery.setItem(1, produced);
         }
         if (!fluidOutput.isEmpty()) refinery.getTank(1).fill(fluidOutput, IFluidHandler.FluidAction.EXECUTE);
-        refinery.getEnergyStorage().extractEnergy(energyCost, false);
         refinery.getPersistentData().putDouble("progress", 0);
         completed = true;
         sync(level, pos, refinery);
@@ -79,12 +79,7 @@ public final class RefineryOnTickUpdateProcedure {
         return MaterialProcessingCatalog.slurryMaterial(input).flatMap(MaterialProcessingCatalog.get(level)::byId)
             .filter(material -> !material.profile().disabledStages().contains("refining"))
             .filter(material -> machineTier.supports(material.profile().minimumMachineTier()))
-            .map(material -> new RefiningRecipe(
-                new net.crystalnexus.jei_recipes.FluidChemicalReactionRecipe.FluidAmount(
-                    net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(input.getFluid()),
-                    MaterialProcessingCatalog.REFINING_SLURRY_AMOUNT, java.util.Optional.of(material.id())),
-                java.util.Optional.of(material.dust("crystalnexus", material.profile().advancedMultiplier())),
-                java.util.Optional.empty(), material.profile().minimumMachineTier())).orElse(null);
+            .map(MaterialProcessingCatalog::refiningRecipe).orElse(null);
     }
 
     private static void emptyContainer(RefineryBlockEntity refinery) {

@@ -1,6 +1,7 @@
 package net.crystalnexus.network;
 
-import net.crystalnexus.assembly.AssemblyLineMachine;
+import net.crystalnexus.block.entity.IndustrialPlantBlockEntity;
+import net.crystalnexus.recipe.IndustrialProcessRecipe;
 import net.crystalnexus.world.inventory.AssemblyLineMenu;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -21,7 +22,10 @@ public record AssemblyLineRecipeSelect(int menu, int node, String recipe) implem
         var node = menu.controller.graph().node(p.node);
         if (node == null || node.machine == 0) return;
         var machine = menu.controller.machineAt(net.minecraft.core.BlockPos.of(node.machine));
-        if (machine == null || !machine.supports(holder.get())) return;
+        if (machine == null) return;
+        boolean industrial = machine.entity() instanceof IndustrialPlantBlockEntity plant
+            && holder.get().value() instanceof IndustrialProcessRecipe process && process.plant() == plant.kind();
+        if (!industrial && !machine.supports(holder.get())) return;
         menu.controller.selectGraphRecipe(p.node, holder.get().id());
     });}
 }

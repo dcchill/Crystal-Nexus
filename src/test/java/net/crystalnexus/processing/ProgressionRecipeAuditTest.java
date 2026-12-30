@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ProgressionRecipeAuditTest {
     private static final Path RECIPES = Path.of("src/main/resources/data/crystalnexus/recipe");
@@ -49,7 +50,7 @@ class ProgressionRecipeAuditTest {
     @Test
     void parallelizationChipRequiresTheFerrosteelPressInputs() throws IOException {
         assertContains("parallelization_chip_recipe.json", "crystalnexus:ferrosteel_circuit_press",
-            "crystalnexus:carbon_composite", "crystalnexus:silicon_wafer",
+            "crystalnexus:carbon_chip", "crystalnexus:silicon_wafer",
             "crystalnexus:nitrogen", "\"amount\":50", "crystalnexus:parallelization_chip");
         assertFalse(compact(RECIPES.resolve("parallelization_chip_recipe.json"))
             .contains("crystalnexus:circuit_pressing"));
@@ -127,7 +128,7 @@ class ProgressionRecipeAuditTest {
         assertContains("invertium_smelter_recipe.json", "crystalnexus:invertium_machine_frame",
             "crystalnexus:chlorophyte_smelter");
 
-        assertContains("crafting_factory_recipe.json", "crystalnexus:iron_machine_frame");
+        assertContains("crafting_factory_recipe.json", "crystalnexus:machine_frame");
         assertContains("crystal_crafting_factory_recipe.json", "crystalnexus:ancient_crystal",
             "crystalnexus:crafting_factory", "crystalnexus:crystal_machine_frame");
         assertContains("azurine_crafting_factory_recipe.json", "c:plates/azurine",
@@ -192,7 +193,10 @@ class ProgressionRecipeAuditTest {
 		String materialCatalog = Files.readString(Path.of(
 			"src/main/java/net/crystalnexus/processing/MaterialProcessingCatalog.java"));
 		assertTrue(materialCatalog.contains("return material.dust(namespace, count);"));
-		assertTrue(materialCatalog.contains("SLURRY_AMOUNT, 2, 3,"));
+		assertEquals(2, MaterialProcessingCatalog.Profile.defaults("iron").crusherMultiplier());
+		assertEquals(3, MaterialProcessingCatalog.Profile.defaults("iron").advancedMultiplier());
+		assertEquals(MaterialProcessingCatalog.SLURRY_AMOUNT, MaterialProcessingCatalog.REFINING_SLURRY_AMOUNT);
+		assertEquals(9, MaterialProcessingCatalog.NUGGETS_PER_DUST);
 
 		String ultimaSmelter = Files.readString(Path.of(
 			"src/main/java/net/crystalnexus/procedures/UltimaSmelterOnTickUpdateProcedure.java"));

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crystalnexus:block/crystal_transformer"
+    },
+    "facing=east": {
+      "model": "crystalnexus:block/crystal_transformer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crystalnexus:block/crystal_transformer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crystalnexus:block/crystal_transformer",
+      "y": 270
+    }
+  }
+}

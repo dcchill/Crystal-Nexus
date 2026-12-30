@@ -23,7 +23,7 @@
     {
       "module": "assemble",
       "ingredient": {
-        "tag": "c:plates/iron"
+        "tag": "c:plates/copper"
       },
       "time": 40,
       "energy_per_tick": 80

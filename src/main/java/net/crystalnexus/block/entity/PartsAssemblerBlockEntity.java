@@ -57,14 +57,8 @@ public final class PartsAssemblerBlockEntity extends RandomizableContainerBlockE
     private ResourceLocation cachedAssignedRecipe;
     private int cachedRecipeMode = -1;
 
-    private final EnergyStorage energy = new EnergyStorage(CAPACITY, net.crystalnexus.config.CrystalnexusConfig.machineEnergyInput(2_048), 2_048) {
-        @Override
-        public int receiveEnergy(int amount, boolean simulate) {
-            int received = super.receiveEnergy(amount, simulate);
-            if (received > 0 && !simulate) setChanged();
-            return received;
-        }
-    };
+    private final net.crystalnexus.energy.ProcessEnergyStorage energy = new net.crystalnexus.energy.ProcessEnergyStorage(this,
+        CAPACITY, net.crystalnexus.config.CrystalnexusConfig.machineEnergyInput(2_048), 2_048, this::setChanged);
 
     private final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
@@ -109,12 +103,12 @@ public final class PartsAssemblerBlockEntity extends RandomizableContainerBlockE
         ItemStack result = recipe == null ? ItemStack.EMPTY : (recipe.getResultItem(level.registryAccess())).copy();
         ItemStack dust = cachedDust;
         boolean working = recipe != null && canAccept(result) && (!isLathe() || canAcceptAt(4, dust))
-            && energy.getEnergyStored() >= energyCost;
+            && energy.getEnergyStored() >= energyCost && !net.crystalnexus.util.MachineMaintenance.due(this);
         if (working) {
             double cookTime = MachineTier.from(state).processingTime(recipe.processingTime() * (isLathe() ? 1.25 : 1));
             cookTime = MachineUpgradeHelper.processingTime(upgrade, cookTime, cookTime * 0.75, cookTime * 0.5);
             maxProgress = (int) Math.ceil(MachineUpgradeHelper.cookTime(upgrade, cookTime));
-            energy.extractEnergy(energyCost, false);
+            if (!energy.consume(energyCost)) return;
             progress++;
             if (progress >= maxProgress) {
                 craft(result, dust);
@@ -122,12 +116,12 @@ public final class PartsAssemblerBlockEntity extends RandomizableContainerBlockE
                 for (int craft = 1; craft < crafts; craft++) {
                     if (!recipe.matches(new SingleRecipeInput(items.get(0)), level)
                             || !canAccept(result) || (isLathe() && !canAcceptAt(4, dust)) || energy.getEnergyStored() < energyCost) break;
-                    energy.extractEnergy(energyCost, false);
+                    if (!energy.consume(energyCost)) break;
                     craft(result, dust);
                 }
                 progress = 0;
             }
-        } else if (progress != 0) {
+        } else if (progress != 0 && !net.crystalnexus.util.MachineMaintenance.due(this)) {
             progress = 0;
         }
 

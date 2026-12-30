@@ -22,6 +22,10 @@ public final class ReactorBalance {
 	public static final int CONDUCTOR_RANGE = 4; // how far heat conductors can reach
 	public static final double CONDUCTOR_TRANSFER_PER_ROD = 50.0; // heat transfer per fuel rod for conductors
 	public static final int MAX_TEMPERATURE = 1200; // absolute max temp before bad stuff happens
+	public static final int RESET_TEMPERATURE = 500;
+	public static final int IRRADIATION_FE_PER_MB = 1024;
+	public static final double DECAY_HEAT_FRACTION = 0.08;
+	public static final double DECAY_HEAT_RETENTION = 0.995;
 	public static final int SCRAM_TEMPERATURE = 1100; // temp that triggers emergency shutdown
 	public static final double PERMAFROST_COOLANT_OFFSET = 0.75; // permafrost upgrade reduces coolant needed by this much
 	public static final int COAL_SINGULARITY_CYCLES = 128; // how many times coal singularity burns before its used up

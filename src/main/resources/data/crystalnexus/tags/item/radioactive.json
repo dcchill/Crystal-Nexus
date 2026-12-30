@@ -7,6 +7,7 @@
     "crystalnexus:raw_blutonium",
     "crystalnexus:blutonium_nugget",
     "crystalnexus:blutonium_waste",
-    "crystalnexus:blutonium_ore"
+    "crystalnexus:blutonium_ore",
+    "crystalnexus:radioactive_gangue"
   ]
 }

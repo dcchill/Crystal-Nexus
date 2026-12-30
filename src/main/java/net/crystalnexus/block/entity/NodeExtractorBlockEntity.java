@@ -3,7 +3,7 @@ package net.crystalnexus.block.entity;
 
 import net.crystalnexus.config.CrystalnexusConfig;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -35,6 +35,8 @@ import io.netty.buffer.Unpooled;
 
 public class NodeExtractorBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
     public final net.crystalnexus.util.MachineSync machineSync = new net.crystalnexus.util.MachineSync(this);
+	private final net.crystalnexus.extraction.DrillingFluidCircuit drilling = new net.crystalnexus.extraction.DrillingFluidCircuit(machineSync);
+	public net.crystalnexus.extraction.DrillingFluidCircuit drilling() { return drilling; }
 	private NonNullList<ItemStack> stacks = NonNullList.withSize(1, ItemStack.EMPTY);
 
 	public NodeExtractorBlockEntity(BlockPos position, BlockState state) {
@@ -57,6 +59,7 @@ public class NodeExtractorBlockEntity extends RandomizableContainerBlockEntity i
 		ContainerHelper.loadAllItems(compound, this.stacks, lookupProvider);
 		if (compound.get("energyStorage") instanceof IntTag intTag)
 			energyStorage.deserializeNBT(lookupProvider, intTag);
+		drilling.load(compound, lookupProvider);
 		if (compound.get("fluidTank") instanceof CompoundTag compoundTag)
 			fluidTank.readFromNBT(lookupProvider, compoundTag);
 	}
@@ -68,6 +71,7 @@ public class NodeExtractorBlockEntity extends RandomizableContainerBlockEntity i
 			ContainerHelper.saveAllItems(compound, this.stacks, lookupProvider);
 		}
 		compound.put("energyStorage", energyStorage.serializeNBT(lookupProvider));
+		drilling.save(compound, lookupProvider);
 		compound.put("fluidTank", fluidTank.writeToNBT(lookupProvider, new CompoundTag()));
 	}
 
@@ -133,7 +137,7 @@ public class NodeExtractorBlockEntity extends RandomizableContainerBlockEntity i
 
 	@Override
 	public boolean canPlaceItemThroughFace(int index, ItemStack itemstack, @Nullable Direction direction) {
-		return this.canPlaceItem(index, itemstack);
+		return this.canPlaceItem(index, itemstack) && (index != 0 || net.crystalnexus.util.MachineUpgradeHelper.isMachineUpgrade(itemstack) || itemstack.getItem() instanceof net.crystalnexus.item.ExtractionHeadItem);
 	}
 
 	@Override
@@ -143,31 +147,9 @@ public class NodeExtractorBlockEntity extends RandomizableContainerBlockEntity i
 		return true;
 	}
 
-	private final EnergyStorage energyStorage = new EnergyStorage(CrystalnexusConfig.MACHINES.NODE_EXTRACTOR.capacity(), CrystalnexusConfig.MACHINES.NODE_EXTRACTOR.maxReceive(), CrystalnexusConfig.MACHINES.NODE_EXTRACTOR.maxExtract(), 0) {
-		@Override
-		public int receiveEnergy(int maxReceive, boolean simulate) {
-			int retval = super.receiveEnergy(maxReceive, simulate);
-			if (!simulate && retval > 0) {
-				setChanged();
-				if (level != null && level.getGameTime() % 5 == 0)
-					level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
-			}
-			return retval;
-		}
+	private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(CrystalnexusConfig.MACHINES.NODE_EXTRACTOR.capacity(), CrystalnexusConfig.MACHINES.NODE_EXTRACTOR.maxReceive(), CrystalnexusConfig.MACHINES.NODE_EXTRACTOR.maxExtract(), machineSync::dataChanged);
 
-		@Override
-		public int extractEnergy(int maxExtract, boolean simulate) {
-			int retval = super.extractEnergy(maxExtract, simulate);
-			if (!simulate && retval > 0) {
-				setChanged();
-				if (level != null && level.getGameTime() % 5 == 0)
-					level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
-			}
-			return retval;
-		}
-	};
-
-	public EnergyStorage getEnergyStorage() {
+	public ProcessEnergyStorage getEnergyStorage() {
 		return energyStorage;
 	}
 
@@ -183,9 +165,10 @@ public class NodeExtractorBlockEntity extends RandomizableContainerBlockEntity i
 		return fluidTank;
 	}
 
-    private net.neoforged.neoforge.fluids.capability.IFluidHandler automationFluidHandler;
     public net.neoforged.neoforge.fluids.capability.IFluidHandler getAutomationFluidHandler() {
-        if (automationFluidHandler == null) automationFluidHandler = net.crystalnexus.util.DirectionalFluidHandler.output(getFluidTank());
-        return automationFluidHandler;
+        return getAutomationFluidHandler(null);
+    }
+    public net.neoforged.neoforge.fluids.capability.IFluidHandler getAutomationFluidHandler(@Nullable Direction side) {
+        return drilling.handler(getFluidTank(), side);
     }
 }

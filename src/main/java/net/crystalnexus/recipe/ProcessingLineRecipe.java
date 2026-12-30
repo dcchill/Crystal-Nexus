@@ -98,9 +98,9 @@ public final class ProcessingLineRecipe implements Recipe<RecipeInput> {
         ).apply(instance, ProcessingLineRecipe::new)).flatXmap(Serializer::validate,
             (ProcessingLineRecipe recipe) -> DataResult.success(recipe));
         private static DataResult<ProcessingLineRecipe> validate(ProcessingLineRecipe recipe) {
-            return !recipe.steps.isEmpty() && recipe.steps.size() <= 64 && recipe.result.getCount() == 1
+            return !recipe.steps.isEmpty() && recipe.steps.size() <= 64 && !recipe.result.isEmpty() && recipe.result.getCount() <= recipe.result.getMaxStackSize()
                     && recipe.steps.stream().allMatch(Step::valid)
-                ? DataResult.success(recipe) : DataResult.error(() -> "Processing recipes need 1-64 valid steps, a single-item result, ingredients only on press/weld/assemble, and fluid only on apply_fluid steps");
+                ? DataResult.success(recipe) : DataResult.error(() -> "Processing recipes need 1-64 valid steps, a valid stack-sized result, ingredients only on press/weld/assemble, and fluid only on apply_fluid steps");
         }
         private static final StreamCodec<RegistryFriendlyByteBuf, ProcessingLineRecipe> STREAM_CODEC = StreamCodec.of(
             (buffer, recipe) -> {

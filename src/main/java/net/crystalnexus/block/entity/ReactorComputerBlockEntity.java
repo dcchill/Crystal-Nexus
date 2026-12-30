@@ -8,6 +8,8 @@ import net.crystalnexus.reactor.ReactorLayout;
 import net.crystalnexus.reactor.ReactorGraphHistory;
 import net.crystalnexus.reactor.ReactorBalance;
 import net.crystalnexus.reactor.ReactorSimulation;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.crystalnexus.reactor.ReactorLayoutInvalidation;
 import net.crystalnexus.multiblock.MultiblockPortTarget;
 import net.crystalnexus.procedures.CenteredMultiblockValidator;
@@ -82,6 +84,8 @@ public class ReactorComputerBlockEntity extends RandomizableContainerBlockEntity
 		if (compound.get("fluidTank") instanceof CompoundTag compoundTag)
 			fluidTank.readFromNBT(lookupProvider, compoundTag);
 		masterControlRodInsertion = net.minecraft.util.Mth.clamp(compound.getInt("masterControlRodInsertion"), 0, 100);
+		if (compound.get("hotCoolant") instanceof CompoundTag hot) hotCoolant.readFromNBT(lookupProvider, hot);
+		if (compound.get("neutronFlux") instanceof CompoundTag flux) neutronFlux.readFromNBT(lookupProvider, flux);
 	}
 
 	@Override
@@ -93,6 +97,8 @@ public class ReactorComputerBlockEntity extends RandomizableContainerBlockEntity
 		compound.put("energyStorage", energyStorage.serializeNBT(lookupProvider));
 		compound.put("fluidTank", fluidTank.writeToNBT(lookupProvider, new CompoundTag()));
 		compound.putInt("masterControlRodInsertion", masterControlRodInsertion);
+		compound.put("hotCoolant", hotCoolant.writeToNBT(lookupProvider, new CompoundTag()));
+		compound.put("neutronFlux", neutronFlux.writeToNBT(lookupProvider, new CompoundTag()));
 	}
 
 	@Override
@@ -196,7 +202,73 @@ public class ReactorComputerBlockEntity extends RandomizableContainerBlockEntity
 		}
 	};
 
-	public FluidTank getFluidTank() {
+	private final FluidTank hotCoolant = new FluidTank(64000, stack -> stack.is(CrystalnexusModFluids.HOT_COOLANT.get())) {
+        @Override protected void onContentsChanged() { machineSync.dataChanged(); }
+    };
+    private final FluidTank neutronFlux = new FluidTank(16000, stack -> stack.is(CrystalnexusModFluids.NEUTRON_FLUX.get())) {
+        @Override protected void onContentsChanged() { machineSync.dataChanged(); }
+    };
+
+    public int hotCoolantAmount() { return hotCoolant.getFluidAmount(); }
+    public int neutronFluxAmount() { return neutronFlux.getFluidAmount(); }
+
+    public int availableCoolant() {
+        int available = fluidTank.getFluidAmount();
+        if (!cachedLayout.hotCoolantOutputs().isEmpty() && !fluidTank.getFluid().is(CrystalnexusModFluids.NITROGEN.get()))
+            available = Math.min(available, hotCoolant.getSpace());
+        return available;
+    }
+
+    public int consumeCoolant(int requested) {
+        boolean recoverHeat = !cachedLayout.hotCoolantOutputs().isEmpty()
+            && !fluidTank.getFluid().is(CrystalnexusModFluids.NITROGEN.get());
+        int consumed = fluidTank.drain(Math.min(requested, availableCoolant()), IFluidHandler.FluidAction.EXECUTE).getAmount();
+        if (recoverHeat && consumed > 0)
+            hotCoolant.fill(new FluidStack(CrystalnexusModFluids.HOT_COOLANT.get(), consumed), IFluidHandler.FluidAction.EXECUTE);
+        return consumed;
+    }
+
+    public int divertPowerToIrradiation(int fe, double activeRods) {
+        if (cachedLayout.fluxOutputs().isEmpty()) return fe;
+        int amount = Math.min(Math.min(fe / ReactorBalance.IRRADIATION_FE_PER_MB, neutronFlux.getSpace()), (int) Math.ceil(activeRods));
+        if (amount <= 0) return fe;
+        int made = neutronFlux.fill(new FluidStack(CrystalnexusModFluids.NEUTRON_FLUX.get(), amount), IFluidHandler.FluidAction.EXECUTE);
+        return fe - made * ReactorBalance.IRRADIATION_FE_PER_MB;
+    }
+
+    @Override public IFluidHandler multiblockFluidOutput(BlockPos port) {
+        if (!cachedLayout.valid || !getPersistentData().getBoolean("canOpenInventory")) return null;
+        if (cachedLayout.fluxOutputs().contains(port)) return neutronFlux;
+        if (cachedLayout.hotCoolantOutputs().contains(port)) return hotCoolant;
+        return null;
+    }
+
+    public boolean isScrammed() { return getPersistentData().getBoolean("scrammed"); }
+
+    public void scram() {
+        var data = getPersistentData();
+        data.putBoolean("scrammed", true);
+        data.putDouble("maxFEt", 0);
+        data.putDouble("lastFEt", 0);
+        setAllControlRodInsertion(100);
+        machineSync.dataChanged();
+    }
+
+    public boolean resetScram() {
+        var data = getPersistentData();
+        if (!isScrammed() || !cachedLayout.valid || !data.getBoolean("canOpenInventory")
+                || data.getDouble("heat") > ReactorBalance.RESET_TEMPERATURE) return false;
+        for (ReactorLayout.FuelRod rod : cachedLayout.fuelRods()) {
+            if (!(level.getBlockEntity(rod.controlRodPos()) instanceof ReactorControlRodBlockEntity control)
+                    || control.getInsertion() != 100) return false;
+        }
+        data.putBoolean("scrammed", false);
+        data.putInt("overheatTicks", 0);
+        machineSync.dataChanged();
+        return true;
+    }
+
+    public FluidTank getFluidTank() {
 		return fluidTank;
 	}
 
@@ -214,7 +286,7 @@ public class ReactorComputerBlockEntity extends RandomizableContainerBlockEntity
 		return count == 0 ? masterControlRodInsertion : Math.round(total / (float) count);
 	}
 	public void setAllControlRodInsertion(int insertion) {
-		masterControlRodInsertion = net.minecraft.util.Mth.clamp(insertion, 0, 100);
+		masterControlRodInsertion = isScrammed() ? 100 : net.minecraft.util.Mth.clamp(insertion, 0, 100);
 		setChanged();
 		if (level == null) return;
 		for (ReactorLayout.FuelRod rod : cachedLayout.fuelRods())

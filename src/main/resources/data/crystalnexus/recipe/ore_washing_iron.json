@@ -1,0 +1,24 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "minecraft:water",
+    "amount": 250
+  },
+  "item_input_1": [
+    {
+      "tag": "c:raw_materials/iron"
+    },
+    {
+      "tag": "c:ores/iron"
+    }
+  ],
+  "item_output_tag": {
+    "tag": "c:dusts/iron",
+    "count": 2
+  },
+  "output": {
+    "fluid": "crystalnexus:ore_tailings",
+    "material": "c:iron",
+    "amount": 250
+  }
+}

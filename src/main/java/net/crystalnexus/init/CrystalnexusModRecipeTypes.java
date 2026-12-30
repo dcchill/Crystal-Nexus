@@ -94,6 +94,8 @@ public class CrystalnexusModRecipeTypes {
 			SERIALIZERS.register("fluid_chemical_reaction", () -> FluidChemicalReactionRecipe.Serializer.INSTANCE);
 			RECIPE_TYPES.register("ferrosteel_circuit_press", () -> TitaniumCarbideCircuitPressRecipe.Type.INSTANCE);
 			SERIALIZERS.register("ferrosteel_circuit_press", () -> TitaniumCarbideCircuitPressRecipe.Serializer.INSTANCE);
+			RECIPE_TYPES.register("industrial_process", () -> net.crystalnexus.recipe.IndustrialProcessRecipe.Type.INSTANCE);
+			SERIALIZERS.register("industrial_process", () -> net.crystalnexus.recipe.IndustrialProcessRecipe.Serializer.INSTANCE);
 			RECIPE_TYPES.register("refining", () -> RefiningRecipe.Type.INSTANCE);
 			SERIALIZERS.register("refining", () -> RefiningRecipe.Serializer.INSTANCE);
 			RECIPE_TYPES.register("biomatic_composting", () -> BiomaticCompostingRecipe.Type.INSTANCE);

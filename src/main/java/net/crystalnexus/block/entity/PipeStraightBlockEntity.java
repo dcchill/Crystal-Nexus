@@ -1,8 +1,12 @@
 package net.crystalnexus.block.entity;
 
 import net.crystalnexus.block.PipeStraightBlock;
+import net.crystalnexus.block.IndustrialFluidPumpBlock;
+import net.crystalnexus.block.TemporalExploiterBlock;
 import net.crystalnexus.init.CrystalnexusModBlockEntities;
-import net.crystalnexus.init.CrystalnexusModBlocks;
+import net.crystalnexus.energy.TickTransferBudget;
+import net.crystalnexus.fluid.logistics.PipeRating;
+import net.crystalnexus.fluid.logistics.FluidFlowMeter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -23,11 +27,13 @@ import java.util.List;
 import java.util.Set;
 
 public class PipeStraightBlockEntity extends BlockEntity {
-    public static final int MAX_TRANSFER = 5_000;
-    public static final int COPPER_MAX_TRANSFER = MAX_TRANSFER / 4;
+    public static final int MAX_TRANSFER = PipeRating.CRYSTAL.capacity();
+    public static final int COPPER_MAX_TRANSFER = PipeRating.COPPER.capacity();
     public static final int TRANSFER_TICKS_PER_PIPE = 1;
     private static final int DISPLAY_TICKS = TRANSFER_TICKS_PER_PIPE + 2;
 
+    private final TickTransferBudget transferBudget = new TickTransferBudget();
+    private final FluidFlowMeter flowMeter = new FluidFlowMeter();
     private int inputSides;
     private int outputSides;
     private int automaticInputSides;
@@ -54,9 +60,35 @@ public class PipeStraightBlockEntity extends BlockEntity {
         return displayFluid;
     }
 
-    private int maxTransfer() {
-        return getBlockState().is(CrystalnexusModBlocks.COPPER_FLUID_PIPE.get())
-            ? COPPER_MAX_TRANSFER : MAX_TRANSFER;
+    private PipeRating rating() { return ((PipeStraightBlock) getBlockState().getBlock()).rating(); }
+    private int maxTransfer() { return rating().capacity(); }
+
+    public int flowLastSecond() { return level == null ? 0 : flowMeter.lastSecond(level.getGameTime()); }
+
+    public String flowStatus() {
+        return String.format(java.util.Locale.ROOT, "%,d mB/s · %,d mB/t · %s · %,d mB in transit",
+            flowLastSecond(), maxTransfer(), rating().sealed() ? "Sealed" : "Low pressure", bufferedFluid().getAmount());
+    }
+
+    public FluidStack bufferedFluid() {
+        FluidStack buffered = legacyFluid.copy();
+        if (pendingTransfer != null && pendingTransfer.sourcePos == null) {
+            if (buffered.isEmpty()) return pendingTransfer.fluid.copy();
+            buffered.grow(pendingTransfer.fluid.getAmount());
+        }
+        return buffered;
+    }
+
+    /** Only fluid already removed from an external source belongs to this pipe. */
+    public void savePortableState(CompoundTag tag, HolderLookup.Provider registries) {
+        if (inputSides != 0) tag.putInt("configuredInputSides", inputSides);
+        if (outputSides != 0) tag.putInt("configuredOutputSides", outputSides);
+        FluidStack buffered = bufferedFluid();
+        if (!buffered.isEmpty()) {
+            tag.put("legacyFluid", buffered.save(registries));
+            tag.putInt("automaticInputSides", automaticInputSides);
+            tag.putInt("automaticOutputSides", automaticOutputSides);
+        }
     }
 
     public boolean isInputSide(Direction direction) {
@@ -95,7 +127,10 @@ public class PipeStraightBlockEntity extends BlockEntity {
             advanceTransfer();
             return;
         }
-        if (!legacyFluid.isEmpty()) moveLegacyFluid();
+        if (!legacyFluid.isEmpty()) {
+            moveLegacyFluid();
+            return;
+        }
         for (Direction direction : Direction.values()) {
             if (!connected(direction)) {
                 automaticInputSides &= ~(1 << direction.ordinal());
@@ -104,7 +139,7 @@ public class PipeStraightBlockEntity extends BlockEntity {
             }
             if (!canPull(direction)) continue;
             BlockPos endpointPos = worldPosition.relative(direction);
-            if (level.getBlockEntity(endpointPos) instanceof PipeStraightBlockEntity) continue;
+            if (!level.hasChunkAt(endpointPos) || level.getBlockEntity(endpointPos) instanceof PipeStraightBlockEntity) continue;
             IFluidHandler source = handlerAt(endpointPos, direction.getOpposite());
             if (source == null) continue;
 
@@ -115,11 +150,11 @@ public class PipeStraightBlockEntity extends BlockEntity {
     }
 
     private boolean beginTransfer(BlockPos sourcePos, Direction sourceSide, FluidStack offered) {
-        for (Endpoint endpoint : endpoints(sourceSide)) {
+        for (Endpoint endpoint : endpoints(sourceSide, offered, false)) {
             if (endpoint.pos.equals(sourcePos) || !endpoint.pipe.canPush(endpoint.side)) continue;
             FluidStack candidate = offered.copy();
             candidate.setAmount(Math.min(Math.min(offered.getAmount(), maxTransfer()), endpoint.limit));
-            int accepted = endpoint.handler.fill(candidate, IFluidHandler.FluidAction.SIMULATE);
+            int accepted = Math.min(candidate.getAmount(), endpoint.handler.fill(candidate, IFluidHandler.FluidAction.SIMULATE));
             if (accepted <= 0) continue;
             candidate.setAmount(accepted);
             pendingTransfer = new PendingTransfer(sourcePos, sourceSide, endpoint.pos, endpoint.side,
@@ -132,84 +167,150 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
     private void advanceTransfer() {
         PendingTransfer transfer = pendingTransfer;
+        if (!pathConnected(transfer.path) || !pathCompatible(transfer) || !validEndpoint(transfer)) {
+            recoverTransfer(transfer);
+            return;
+        }
         int progress = transfer.progress + 1;
-        int visiblePipes = Math.min(transfer.path.size(),
-            1 + progress / TRANSFER_TICKS_PER_PIPE);
+        int visiblePipes = Math.min(transfer.path.size(), 1 + progress / TRANSFER_TICKS_PER_PIPE);
         showPath(transfer.path.subList(0, visiblePipes), transfer.fluid);
         if (progress < transfer.path.size() * TRANSFER_TICKS_PER_PIPE) {
             pendingTransfer = transfer.withProgress(progress);
             return;
         }
 
-        PipeStraightBlockEntity destinationPipe = level.getBlockEntity(transfer.path.getLast())
-            instanceof PipeStraightBlockEntity pipe ? pipe : null;
-        IFluidHandler destination = destinationPipe == null ? null
-            : destinationPipe.handlerAt(transfer.destinationPos, transfer.destinationSide.getOpposite());
-        if (transfer.sourcePos == null) {
-            if (destination == null) {
-                pendingTransfer = transfer.withProgress(progress);
-                return;
-            }
-            int accepted = destination.fill(transfer.fluid, IFluidHandler.FluidAction.SIMULATE);
-            if (accepted <= 0) {
-                pendingTransfer = transfer.withProgress(progress);
-                return;
-            }
-            FluidStack delivered = transfer.fluid.copy();
-            delivered.setAmount(accepted);
-            int inserted = destination.fill(delivered, IFluidHandler.FluidAction.EXECUTE);
-            if (inserted < transfer.fluid.getAmount()) {
-                FluidStack remaining = transfer.fluid.copy();
-                remaining.shrink(inserted);
-                pendingTransfer = transfer.withFluid(remaining).withProgress(progress);
-                return;
-            }
+        PipeStraightBlockEntity destinationPipe = (PipeStraightBlockEntity) level.getBlockEntity(transfer.path.getLast());
+        IFluidHandler destination = destinationPipe.handlerAt(transfer.destinationPos, transfer.destinationSide.getOpposite());
+        int limit = pathAllowance(transfer.path);
+        if (destination == null) {
+            recoverTransfer(transfer);
+            return;
+        }
+        if (limit == 0) return;
+        FluidStack offered = transfer.fluid.copyWithAmount(Math.min(limit, transfer.fluid.getAmount()));
+        IFluidHandler source = null;
+        if (transfer.sourcePos != null) {
+            source = handlerAt(transfer.sourcePos, transfer.sourceSide.getOpposite());
+            offered = source == null ? FluidStack.EMPTY : source.drain(offered, IFluidHandler.FluidAction.SIMULATE);
+        }
+        int accepted = offered.isEmpty() ? 0 : Math.min(offered.getAmount(), destination.fill(offered, IFluidHandler.FluidAction.SIMULATE));
+        if (accepted <= 0) {
+            recoverTransfer(transfer);
+            return;
+        }
+        FluidStack moved = offered.copyWithAmount(accepted);
+        if (source != null) moved = source.drain(moved, IFluidHandler.FluidAction.EXECUTE);
+        if (moved.isEmpty()) {
+            recoverTransfer(transfer);
+            return;
+        }
+        spendPath(transfer.path, moved.getAmount());
+        int inserted = Math.clamp(destination.fill(moved, IFluidHandler.FluidAction.EXECUTE), 0, moved.getAmount());
+        completePath(transfer.path, moved.getAmount(), inserted);
+        int remainder = source == null ? transfer.fluid.getAmount() - inserted : moved.getAmount() - inserted;
+        if (remainder > 0) recoverFluid(transfer.fluid.copyWithAmount(remainder));
+        if (inserted > 0) {
+            if (transfer.sourceSide != null && !isInputSide(transfer.sourceSide)) setAutomaticInput(transfer.sourceSide);
             destinationPipe.setAutomaticOutput(transfer.destinationSide);
-            latchPath(transfer, delivered);
-        } else {
-            IFluidHandler source = handlerAt(transfer.sourcePos, transfer.sourceSide.getOpposite());
-            if (source != null && destination != null) {
-                FluidStack offered = source.drain(transfer.fluid, IFluidHandler.FluidAction.SIMULATE);
-                int accepted = offered.isEmpty() ? 0
-                    : destination.fill(offered, IFluidHandler.FluidAction.SIMULATE);
-                if (accepted > 0) {
-                    FluidStack drained = source.drain(Math.min(accepted, transfer.fluid.getAmount()),
-                        IFluidHandler.FluidAction.EXECUTE);
-                    if (!drained.isEmpty() && destination.fill(drained, IFluidHandler.FluidAction.EXECUTE) > 0) {
-                        if (!isInputSide(transfer.sourceSide)) setAutomaticInput(transfer.sourceSide);
-                        destinationPipe.setAutomaticOutput(transfer.destinationSide);
-                        latchPath(transfer, drained);
-                    }
-                }
+            latchPath(transfer, moved.copyWithAmount(inserted));
+        }
+        pendingTransfer = null;
+        setChanged();
+    }
+
+    private boolean validEndpoint(PendingTransfer transfer) {
+        PipeStraightBlockEntity destination = (PipeStraightBlockEntity) level.getBlockEntity(transfer.path.getLast());
+        if (!destination.connected(transfer.destinationSide) || !destination.canPush(transfer.destinationSide)
+                || !level.hasChunkAt(transfer.destinationPos)
+                || level.getBlockEntity(transfer.destinationPos) instanceof PipeStraightBlockEntity) return false;
+        return transfer.sourcePos == null || connected(transfer.sourceSide) && canPull(transfer.sourceSide)
+            && level.hasChunkAt(transfer.sourcePos)
+            && !(level.getBlockEntity(transfer.sourcePos) instanceof PipeStraightBlockEntity);
+    }
+
+    private boolean pathConnected(List<BlockPos> path) {
+        PipeStraightBlockEntity previous = null;
+        for (BlockPos pos : path) {
+            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe)) return false;
+            if (previous != null) {
+                Direction direction = Direction.fromDelta(pos.getX() - previous.worldPosition.getX(),
+                    pos.getY() - previous.worldPosition.getY(), pos.getZ() - previous.worldPosition.getZ());
+                if (direction == null || !previous.connected(direction) || !pipe.connected(direction.getOpposite())) return false;
+            }
+            previous = pipe;
+        }
+        return true;
+    }
+
+    private int pathAllowance(List<BlockPos> path) {
+        int limit = Integer.MAX_VALUE;
+        for (BlockPos pos : path) {
+            PipeStraightBlockEntity pipe = (PipeStraightBlockEntity) level.getBlockEntity(pos);
+            limit = Math.min(limit, pipe.transferBudget.remaining(level.getGameTime(), pipe.maxTransfer()));
+        }
+        return limit;
+    }
+
+    private boolean pathCompatible(PendingTransfer transfer) {
+        for (BlockPos pos : transfer.path) {
+            // An old save or a changed datapack can leave incompatible fluid already owned by
+            // this pipe. Allow it to be flushed out without admitting more incompatible fluid.
+            if (transfer.sourcePos == null && pos.equals(worldPosition)) continue;
+            PipeStraightBlockEntity pipe = (PipeStraightBlockEntity) level.getBlockEntity(pos);
+            if (!pipe.rating().accepts(transfer.fluid)) return false;
+        }
+        return true;
+    }
+
+    private void spendPath(List<BlockPos> path, int amount) {
+        for (BlockPos pos : path) {
+            if (level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe)
+                pipe.transferBudget.spend(level.getGameTime(), amount);
+        }
+    }
+
+    private void completePath(List<BlockPos> path, int reserved, int delivered) {
+        for (BlockPos pos : path) {
+            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe) {
+                pipe.transferBudget.refund(level.getGameTime(), reserved - delivered);
+                pipe.flowMeter.record(level.getGameTime(), delivered);
             }
         }
+    }
+
+    private void recoverFluid(FluidStack fluid) {
+        if (legacyFluid.isEmpty()) legacyFluid = fluid.copy();
+        else legacyFluid.grow(fluid.getAmount());
+        setChanged();
+    }
+
+    private void recoverTransfer(PendingTransfer transfer) {
+        if (transfer.sourcePos == null) recoverFluid(transfer.fluid);
         pendingTransfer = null;
     }
 
     private void moveLegacyFluid() {
-        int remaining = Math.min(legacyFluid.getAmount(), maxTransfer());
-        for (Endpoint endpoint : endpoints(null)) {
+        for (Endpoint endpoint : endpoints(null, legacyFluid, true)) {
             if (!endpoint.pipe.canPush(endpoint.side)) continue;
-            FluidStack candidate = legacyFluid.copy();
-            candidate.setAmount(Math.min(remaining, endpoint.limit));
-            int moved = endpoint.handler.fill(candidate, IFluidHandler.FluidAction.EXECUTE);
-            if (moved <= 0) continue;
-            legacyFluid.shrink(moved);
-            remaining -= moved;
-            endpoint.pipe.setAutomaticOutput(endpoint.side);
-            showPath(endpoint.path, candidate);
-            if (remaining == 0 || legacyFluid.isEmpty()) break;
+            FluidStack candidate = legacyFluid.copyWithAmount(Math.min(legacyFluid.getAmount(), endpoint.limit));
+            int accepted = Math.min(candidate.getAmount(), endpoint.handler.fill(candidate, IFluidHandler.FluidAction.SIMULATE));
+            if (accepted <= 0) continue;
+            pendingTransfer = new PendingTransfer(null, null, endpoint.pos, endpoint.side,
+                candidate.copyWithAmount(accepted), endpoint.path, 0);
+            legacyFluid.shrink(accepted);
+            setChanged();
+            return;
         }
-        setChanged();
     }
 
     private int fillNetwork(FluidStack resource, IFluidHandler.FluidAction action, @Nullable Direction ingress) {
-        if (resource.isEmpty() || pendingTransfer != null || ingress != null && !canPull(ingress)) return 0;
-        for (Endpoint endpoint : endpoints(ingress)) {
+        if (level == null || level.isClientSide || resource.isEmpty() || !rating().accepts(resource)
+                || !legacyFluid.isEmpty() || pendingTransfer != null || ingress != null && !canPull(ingress)) return 0;
+        for (Endpoint endpoint : endpoints(ingress, resource, false)) {
             if (!endpoint.pipe.canPush(endpoint.side)) continue;
             FluidStack candidate = resource.copy();
             candidate.setAmount(Math.min(Math.min(resource.getAmount(), maxTransfer()), endpoint.limit));
-            int accepted = endpoint.handler.fill(candidate, IFluidHandler.FluidAction.SIMULATE);
+            int accepted = Math.min(candidate.getAmount(), endpoint.handler.fill(candidate, IFluidHandler.FluidAction.SIMULATE));
             if (accepted <= 0) continue;
             candidate.setAmount(accepted);
             if (action.execute()) {
@@ -218,15 +319,16 @@ public class PipeStraightBlockEntity extends BlockEntity {
                 latchedGraceTicks = 2;
                 if (ingress != null && !isInputSide(ingress)) setAutomaticInput(ingress);
                 show(candidate);
+                setChanged();
             }
             return accepted;
         }
         return 0;
     }
 
-    private List<Endpoint> endpoints(@Nullable Direction excludedSide) {
+    private List<Endpoint> endpoints(@Nullable Direction excludedSide, FluidStack fluid, boolean recovering) {
         List<Endpoint> result = new ArrayList<>();
-        if (level == null) return result;
+        if (level == null || !recovering && !rating().accepts(fluid)) return result;
         ArrayDeque<NetworkNode> queue = new ArrayDeque<>();
         Set<BlockPos> visited = new HashSet<>();
         queue.add(new NetworkNode(worldPosition, maxTransfer(), List.of(worldPosition)));
@@ -234,12 +336,13 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
         while (!queue.isEmpty()) {
             NetworkNode node = queue.removeFirst();
-            if (!(level.getBlockEntity(node.pos) instanceof PipeStraightBlockEntity pipe)) continue;
+            if (!level.hasChunkAt(node.pos) || !(level.getBlockEntity(node.pos) instanceof PipeStraightBlockEntity pipe)) continue;
             for (Direction direction : Direction.values()) {
                 if (!pipe.connected(direction)) continue;
                 BlockPos neighborPos = node.pos.relative(direction);
+                if (!level.hasChunkAt(neighborPos)) continue;
                 if (level.getBlockEntity(neighborPos) instanceof PipeStraightBlockEntity neighbor) {
-                    if (visited.add(neighborPos)) {
+                    if (neighbor.connected(direction.getOpposite()) && neighbor.rating().accepts(fluid) && visited.add(neighborPos)) {
                         List<BlockPos> path = new ArrayList<>(node.path);
                         path.add(neighborPos);
                         queue.addLast(new NetworkNode(neighborPos,
@@ -258,8 +361,11 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
     private boolean connected(Direction direction) {
         BlockState state = getBlockState();
-        return state.hasProperty(PipeStraightBlock.property(direction))
-            && state.getValue(PipeStraightBlock.property(direction));
+        if (level == null || !level.hasChunkAt(worldPosition.relative(direction))) return false;
+        if (state.hasProperty(PipeStraightBlock.property(direction))
+                && state.getValue(PipeStraightBlock.property(direction))) return true;
+        // The game can replace a pipe with another material before its visual connections update.
+        return PipeStraightBlock.canConnect(level, worldPosition.relative(direction), direction);
     }
 
     private boolean canPull(Direction direction) {
@@ -276,6 +382,7 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
     private void setAutomaticInput(Direction direction) {
         int side = 1 << direction.ordinal();
+        if ((automaticInputSides & side) != 0 && (automaticOutputSides & side) == 0) return;
         automaticInputSides |= side;
         automaticOutputSides &= ~side;
         sync();
@@ -284,20 +391,22 @@ public class PipeStraightBlockEntity extends BlockEntity {
     private void setAutomaticOutput(Direction direction) {
         int side = 1 << direction.ordinal();
         if ((inputSides & side) != 0 || (outputSides & side) != 0) return;
+        if ((automaticOutputSides & side) != 0 && (automaticInputSides & side) == 0) return;
         automaticOutputSides |= side;
         automaticInputSides &= ~side;
         sync();
     }
 
     private void show(FluidStack fluid) {
+        boolean changed = !FluidStack.isSameFluidSameComponents(displayFluid, fluid);
         displayFluid = fluid.copyWithAmount(1);
         if (displayTicks >= 0) displayTicks = DISPLAY_TICKS;
-        sync();
+        if (changed) syncDisplay();
     }
 
     private void showPath(List<BlockPos> path, FluidStack fluid) {
         for (BlockPos pos : path) {
-            if (level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe) pipe.show(fluid);
+            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe) pipe.show(fluid);
         }
     }
 
@@ -313,6 +422,7 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
     private void maintainLatchedPath() {
         if (latchedPath.isEmpty()) return;
+        if (!pathConnected(latchedPath)) { releaseLatchedPath(); return; }
         if (latchedSourcePos == null) {
             if (pendingTransfer == null && latchedGraceTicks-- <= 0) {
                 releaseLatchedPath();
@@ -332,17 +442,16 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
     private void showPathPersistent(List<BlockPos> path, FluidStack fluid) {
         for (BlockPos pos : path) {
-            if (level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe) {
-                pipe.displayFluid = fluid.copyWithAmount(1);
+            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe) {
+                pipe.show(fluid);
                 pipe.displayTicks = -1;
-                pipe.sync();
             }
         }
     }
 
     private void releaseLatchedPath() {
         for (BlockPos pos : latchedPath) {
-            if (level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe && pipe.displayTicks < 0) {
+            if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof PipeStraightBlockEntity pipe && pipe.displayTicks < 0) {
                 pipe.displayTicks = DISPLAY_TICKS;
             }
         }
@@ -359,11 +468,14 @@ public class PipeStraightBlockEntity extends BlockEntity {
         if (displayTicks > 0) displayTicks--;
         if (displayTicks > 0) return;
         displayFluid = FluidStack.EMPTY;
-        sync();
+        syncDisplay();
     }
 
     private IFluidHandler handlerAt(BlockPos pos, Direction preferredSide) {
+        if (!level.hasChunkAt(pos)) return null;
         IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, preferredSide);
+        var block = level.getBlockState(pos).getBlock();
+        if (block instanceof IndustrialFluidPumpBlock || block instanceof TemporalExploiterBlock) return handler;
         if (handler != null) return handler;
         handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null);
         if (handler != null) return handler;
@@ -376,6 +488,10 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
     private void sync() {
         setChanged();
+        syncDisplay();
+    }
+
+    private void syncDisplay() {
         if (level != null) {
             BlockState state = level.getBlockState(worldPosition);
             level.sendBlockUpdated(worldPosition, state, state, 2);
@@ -398,6 +514,8 @@ public class PipeStraightBlockEntity extends BlockEntity {
             displayFluid = FluidStack.EMPTY;
             displayTicks = 0;
         }
+        pendingTransfer = null;
+        legacyFluid = FluidStack.EMPTY;
         if (tag.get("legacyFluid") instanceof CompoundTag fluidTag) {
             legacyFluid = FluidStack.parseOptional(registries, fluidTag);
         } else if (tag.get("fluidTank") instanceof CompoundTag tankTag) {
@@ -410,11 +528,9 @@ public class PipeStraightBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putInt("configuredInputSides", inputSides);
-        tag.putInt("configuredOutputSides", outputSides);
+        savePortableState(tag, registries);
         tag.putInt("automaticInputSides", automaticInputSides);
         tag.putInt("automaticOutputSides", automaticOutputSides);
-        if (!legacyFluid.isEmpty()) tag.put("legacyFluid", legacyFluid.save(registries));
     }
 
     @Override
@@ -445,10 +561,6 @@ public class PipeStraightBlockEntity extends BlockEntity {
                 fluid, path, progress);
         }
 
-        private PendingTransfer withFluid(FluidStack fluid) {
-            return new PendingTransfer(sourcePos, sourceSide, destinationPos, destinationSide,
-                fluid, path, progress);
-        }
     }
 
     private final class NetworkFluidHandler implements IFluidHandler {
@@ -470,12 +582,12 @@ public class PipeStraightBlockEntity extends BlockEntity {
 
         @Override
         public int getTankCapacity(int tank) {
-            return Integer.MAX_VALUE;
+            return maxTransfer();
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return true;
+            return rating().accepts(stack);
         }
 
         @Override

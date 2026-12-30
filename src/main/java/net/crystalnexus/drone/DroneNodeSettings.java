@@ -23,7 +23,9 @@ public final class DroneNodeSettings {
             case FIND_NEAREST_MATCHING_BLOCK,FIND_MATCHING_BLOCK,FIND_INVENTORY,FIND_FLUID_TANK -> List.of("destinationSlot","range","filter");
             case EXTRACT_ITEMS,INSERT_ITEMS,RETRIEVE_REQUESTED_ITEMS,EXTRACT_FLUID,INSERT_FLUID -> List.of("destinationSlot","amount","filter");
             case MINE_BLOCK,PLACE_BLOCK,REPLACE_BLOCK -> List.of("destinationSlot","filter");
-            case WAIT_UNTIL_INVENTORY_AVAILABLE,WAIT_UNTIL_FLUID_AVAILABLE -> List.of("destinationSlot");
+            case WAIT_UNTIL_INVENTORY_AVAILABLE,WAIT_UNTIL_FLUID_AVAILABLE,MACHINE_NEEDS_SERVICE,SERVICE_MACHINE -> List.of("destinationSlot");
+            case FLUID_FLOW -> List.of("destinationSlot","operator","value");
+            case SET_PUMP_RATE -> List.of("destinationSlot","value");
             case SET_MINING_AREA,MINE_AREA,BUILD_AREA -> List.of("destinationSlot","endDestinationSlot","filter");
             case DEFEND_AREA -> List.of("destinationSlot","endDestinationSlot","range");
             case LOAD_BLUEPRINT -> List.of("destinationSlot","blocks");
@@ -65,7 +67,7 @@ public final class DroneNodeSettings {
         return switch(n) {
             case IF_ELSE,AND,OR,NOT,GET_VARIABLE,COMPARE,IS_RECALLING,DETECT_ENTITY,DETECT_BLOCK,
                  FIND_NEAREST_MATCHING_BLOCK,INVENTORY_FULL,INVENTORY_EMPTY,BATTERY_LEVEL,FLUID_TANK_LEVEL,
-                 TARGET_DISTANCE,IS_PLAYER_NEARBY,IS_UNDER_ATTACK,HAS_LINE_OF_SIGHT,FIND_INVENTORY,FIND_MATCHING_BLOCK,
+                 TARGET_DISTANCE,IS_PLAYER_NEARBY,IS_UNDER_ATTACK,HAS_LINE_OF_SIGHT,FIND_INVENTORY,FIND_MATCHING_BLOCK,MACHINE_NEEDS_SERVICE,FLUID_FLOW,
                  NEXT_BLUEPRINT_POSITION,CHECK_BLOCK_STATE,FIND_REQUIRED_MATERIAL,FIND_PLAYER,CHECK_RECIPIENT_INVENTORY_SPACE,
                  FIND_FLUID_TANK,CHECK_TANK_CAPACITY,TARGET_NEAREST_ENTITY,TARGET_HEALTH,DRONE_HEALTH,TARGET_IS_ALIVE,
                  TARGET_IS_ATTACKING_PLAYER,TARGET_IS_ATTACKING_DRONE,DISTANCE_TO_TARGET,ATTACK_COOLDOWN_READY -> true;
@@ -83,7 +85,7 @@ public final class DroneNodeSettings {
         };
     }
     public static boolean common(DroneNode n) {
-        return switch(n){case GO_TO_BLOCK,RETURN_HOME,RECALL_DRONE,WAIT,REPEAT,STOP,EXTRACT_ITEMS,INSERT_ITEMS,MINE_BLOCK,MINE_AREA,
+        return switch(n){case GO_TO_BLOCK,RETURN_HOME,RECALL_DRONE,WAIT,REPEAT,STOP,EXTRACT_ITEMS,INSERT_ITEMS,MACHINE_NEEDS_SERVICE,SERVICE_MACHINE,FLUID_FLOW,SET_PUMP_RATE,MINE_BLOCK,MINE_AREA,
             PLACE_BLOCK,BUILD_AREA,DELIVER_ITEMS,FOLLOW_PLAYER,EXTRACT_FLUID,INSERT_FLUID,DEFEND_PLAYER,DEFEND_AREA -> true;default -> false;};
     }
     public static String label(DroneNode kind,String key) {
@@ -92,7 +94,7 @@ public final class DroneNodeSettings {
             case "endDestinationSlot"->"Second corner";case "waypointSlots"->"Patrol destinations";case "player"->"Player";
             case "ticks"->"Wait (seconds)";case "count"->"Repeats (0 = forever)";case "node"->"Repeat from node";
             case "amount"->kind.name().contains("FLUID")?"Amount (mB)":"Amount (items)";
-            case "range"->"Distance (blocks)";case "value"->kind==DroneNode.BATTERY_LEVEL?"Battery (%)":"Value";
+            case "range"->"Distance (blocks)";case "value"->kind==DroneNode.BATTERY_LEVEL?"Battery (%)":kind==DroneNode.FLUID_FLOW?"Flow (mB/s)":kind==DroneNode.SET_PUMP_RATE?"Rate (mB/t)":"Value";
             case "speed"->"Flight speed";case "filter"->"Item / block / entity filter";case "a"->"First variable";case "b"->"Second variable";
             case "components"->"Component matching";case "side"->"Access face";case "pos"->"Coordinates: x y z";case "end"->"Second corner: x y z";
             default->Character.toUpperCase(key.charAt(0))+key.substring(1);};
@@ -101,6 +103,10 @@ public final class DroneNodeSettings {
         return switch(n){
             case START->"Begin this program.";
             case GO_TO_BLOCK,GO_TO_POSITION->"Fly to an installed destination card.";
+            case MACHINE_NEEDS_SERVICE->"Check whether the selected loaded machine is at 80% wear or higher.";
+            case FLUID_FLOW->"Measure completed transfers over the last 20 ticks at a selected pump or pipe.";
+            case SET_PUMP_RATE->"Fly to the pump and select 250, 1250, 5000 or (Ferrosteel) 10000 mB/t using 20 FE.";
+            case SERVICE_MACHINE->"Fly to the destination and service a worn machine using one Maintenance Kit and 256 FE.";
             case EXTRACT_ITEMS->"Collect items from the selected container.";case INSERT_ITEMS->"Unload cargo into the selected container.";
             case COLLECT_DROPPED_ITEMS,COLLECT_DROPS->"Pick up nearby drops; continue Next when none are ready.";
             case EXTRACT_FLUID->"Collect fluid from the selected tank.";case INSERT_FLUID->"Unload fluid into the selected tank.";

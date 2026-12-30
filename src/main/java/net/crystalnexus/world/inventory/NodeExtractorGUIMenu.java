@@ -94,7 +94,11 @@ public class NodeExtractorGUIMenu extends AbstractContainerMenu implements Cryst
             @Override public int getMaxStackSize(ItemStack stack) {
                 return Math.min(net.crystalnexus.util.MachineUpgradeHelper.upgradeStackLimit(stack), super.getMaxStackSize(stack));
             }
-			private final int slot = 0;
+			@Override public boolean mayPlace(ItemStack stack) {
+                if (!(boundBlockEntity instanceof net.crystalnexus.block.entity.NodeExtractorBlockEntity)) return super.mayPlace(stack);
+                return net.crystalnexus.util.MachineUpgradeHelper.isMachineUpgrade(stack) || stack.getItem() instanceof net.crystalnexus.item.ExtractionHeadItem;
+            }
+            private final int slot = 0;
 			private int x = NodeExtractorGUIMenu.this.x;
 			private int y = NodeExtractorGUIMenu.this.y;
 		}));

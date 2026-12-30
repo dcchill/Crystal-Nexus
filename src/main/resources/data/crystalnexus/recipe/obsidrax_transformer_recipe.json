@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "clc",
+    "hfh",
+    "clc"
+  ],
+  "key": {
+    "c": {
+      "item": "crystalnexus:obsidrax_machine_bolt"
+    },
+    "l": {
+      "item": "crystalnexus:hyper_energy_cable"
+    },
+    "h": {
+      "item": "crystalnexus:omega_chip"
+    },
+    "f": {
+      "item": "crystalnexus:obsidrax_machine_frame"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:obsidrax_transformer",
+    "count": 1
+  }
+}

@@ -20,6 +20,8 @@ Forms:
 
 ## Machine Structure Materials
 
+Iron, copper and gold now have their own metal dusts with common `c:dusts/<material>` tags for standalone and modpack processing. Copper also has a nugget form under `c:nuggets/copper`, with nine nuggets convertible to one copper ingot.
+
 Machine frame tiers:
 
 - Iron Machine Frame
@@ -168,9 +170,15 @@ Use these for circuits, computation, accelerators, and late-game machines.
 Fluids:
 
 - Crude Oil
+- Heavy Oil
+- Petroleum Gas
 - Gasoline
 - Overfuel
 - Steam
+- High Pressure Steam
+- Hot Coolant
+
+Heavy Oil, Petroleum Gas, High Pressure Steam and Hot Coolant are industrial process fluids for tanks and pipes. They are produced and consumed in the [distillation and thermal plants](energy-and-power.md#industrial-steam-power).
 
 Fluid containers:
 

@@ -33,7 +33,7 @@ public class FluidChemicalReactionChamberBlock extends ChemicalReactionChamberBl
     public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) {
             serverPlayer.openMenu(new MenuProvider() {
-                @Override public Component getDisplayName() { return Component.literal("Fluid Chemical Reaction Chamber"); }
+                @Override public Component getDisplayName() { return Component.translatable(getDescriptionId()); }
                 @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player ignored) {
                     return new FluidChemicalReactionChamberGUIMenu(id, inventory,
                         new FriendlyByteBuf(Unpooled.buffer()).writeBlockPos(pos));

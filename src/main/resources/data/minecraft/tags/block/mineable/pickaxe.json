@@ -1,6 +1,13 @@
 {
   "replace": false,
   "values": [
+    "crystalnexus:distillation_tower",
+    "crystalnexus:industrial_boiler",
+    "crystalnexus:heat_exchanger",
+    "crystalnexus:industrial_turbine",
+    "crystalnexus:distillation_tray",
+    "crystalnexus:industrial_turbine_rotor",
+    "crystalnexus:ore_washer",
     "crystalnexus:processing_press_module",
     "crystalnexus:automated_assembler",
     "crystalnexus:processing_engraver_module",
@@ -248,6 +255,9 @@
     "crystalnexus:caution_block_arrow",
     "crystalnexus:conveyer_belt",
     "crystalnexus:copper_fluid_pipe",
+    "crystalnexus:ferrosteel_fluid_pipe",
+    "crystalnexus:azurine_fluid_pump",
+    "crystalnexus:ferrosteel_fluid_pump",
     "crystalnexus:factory_light",
     "crystalnexus:factory_light_floor",
     "crystalnexus:ferrosteel_glass",
@@ -262,6 +272,23 @@
     "crystalnexus:rubber_block",
     "crystalnexus:temporal_essence",
     "crystalnexus:container",
-    "crystalnexus:blu_tnt"
+    "crystalnexus:blu_tnt",
+    "crystalnexus:shielded_waste_drum",
+    "crystalnexus:industrial_centrifuge",
+    "crystalnexus:crystal_transformer",
+    "crystalnexus:ferrosteel_transformer",
+    "crystalnexus:obsidrax_transformer",
+    "crystalnexus:zero_point_field_coil",
+    "crystalnexus:stellar_stabilizer_assembly",
+    "crystalnexus:iron_deposit",
+    "crystalnexus:copper_deposit",
+    "crystalnexus:azurine_deposit",
+    "crystalnexus:blutonium_deposit",
+    "crystalnexus:oil_reservoir",
+    "crystalnexus:shielded_fluid_cask",
+    "crystalnexus:radiation_monitor",
+    "crystalnexus:factory_monitor",
+    "crystalnexus:reactor_safety_controller",
+    "crystalnexus:neutron_shield"
   ]
 }

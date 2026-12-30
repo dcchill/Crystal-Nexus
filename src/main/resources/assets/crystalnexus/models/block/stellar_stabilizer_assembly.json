@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "crystalnexus:block/hyper_frame",
+    "up": "crystalnexus:block/hyper_frame",
+    "north": "crystalnexus:block/zeropointoutput",
+    "south": "crystalnexus:block/zeropointoutput",
+    "east": "crystalnexus:block/obsidrax_machine_frame",
+    "west": "crystalnexus:block/obsidrax_machine_frame",
+    "particle": "crystalnexus:block/obsidrax_machine_frame"
+  }
+}

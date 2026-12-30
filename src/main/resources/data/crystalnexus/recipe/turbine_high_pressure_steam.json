@@ -1,0 +1,18 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "turbine",
+  "inputs": [
+    {
+      "fluid": "crystalnexus:high_pressure_steam",
+      "amount": 20
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 20
+    }
+  ],
+  "duration": 1,
+  "energy_generated": 2000
+}

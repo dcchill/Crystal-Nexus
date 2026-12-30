@@ -20,6 +20,16 @@ import net.minecraft.core.BlockPos;
 import net.crystalnexus.world.inventory.AcceleratorGuiMenu;
 import net.crystalnexus.init.CrystalnexusModBlockEntities;
 import net.crystalnexus.procedures.ParticleAcceleratorControllerOnTickUpdateProcedure;
+import net.crystalnexus.jei_recipes.AcceleratorJeiRecipe;
+import net.crystalnexus.init.CrystalnexusModFluids;
+import net.crystalnexus.util.MachineSync;
+import net.crystalnexus.util.DirectionalFluidHandler;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 
 import javax.annotation.Nullable;
 
@@ -28,7 +38,60 @@ import io.netty.buffer.Unpooled;
 
 public class ParticleAcceleratorControllerBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer {
 	private static final int[] OUTPUT_SLOTS = new int[] {1, 5, 6, 7};
-	private static final int[] INPUT_SLOTS = new int[] {0, 2, 3, 4};
+	private final MachineSync sync = new MachineSync(this);
+    private final FluidTank coolant = tank(stack -> stack.is(Fluids.WATER));
+    private final FluidTank reagent = tank(stack -> level == null || level.getRecipeManager()
+        .getAllRecipesFor(AcceleratorJeiRecipe.Type.INSTANCE).stream().anyMatch(holder -> holder.value().beam().reagent()
+            .filter(required -> FluidStack.isSameFluidSameComponents(required, stack)).isPresent()));
+    private final FluidTank hotCoolant = tank(stack -> stack.is(CrystalnexusModFluids.HOT_COOLANT.get()));
+    private final IFluidHandler fluidHandler = new BeamFluidHandler();
+    private final IFluidHandler fluidInput = DirectionalFluidHandler.input(fluidHandler);
+    private final IFluidHandler fluidOutput = DirectionalFluidHandler.output(hotCoolant);
+    private final IFluidHandler reagentReturn = DirectionalFluidHandler.output(reagent);
+    private final IItemHandler automation = new InvWrapper(this) {
+        @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (!isOutputSlot(slot) || amount <= 0) return ItemStack.EMPTY;
+            ItemStack current = getItem(slot);
+            int moved = Math.min(amount, current.getCount());
+            if (moved <= 0) return ItemStack.EMPTY;
+            return simulate ? current.copyWithCount(moved) : removeItem(slot, moved);
+        }
+        @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (stack.isEmpty() || !canPlaceItem(slot, stack)) return stack;
+            return net.crystalnexus.util.MachineItemStorage.insert(ParticleAcceleratorControllerBlockEntity.this, slot, stack, simulate);
+        }
+    };
+
+    private FluidTank tank(java.util.function.Predicate<FluidStack> accepts) {
+        return new FluidTank(AcceleratorJeiRecipe.TANK_CAPACITY, accepts) {
+            @Override protected void onContentsChanged() { sync.dataChanged(); }
+        };
+    }
+
+    public IItemHandler automationItems() { return automation; }
+    public FluidTank coolant() { return coolant; }
+    public FluidTank reagent() { return reagent; }
+    public FluidTank hotCoolant() { return hotCoolant; }
+    public void beamChanged() { sync.dataChanged(); }
+
+    public IFluidHandler automationFluids(@Nullable Direction side) {
+        if (side == null) return fluidHandler;
+        Direction facing = getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING);
+        if (side == facing.getCounterClockWise()) return fluidOutput;
+        if (side == facing.getClockWise()) return reagentReturn;
+        return fluidInput;
+    }
+
+    private final class BeamFluidHandler implements IFluidHandler {
+        private FluidTank tank(int index) { return switch (index) { case 0 -> coolant; case 1 -> reagent; case 2 -> hotCoolant; default -> null; }; }
+        @Override public int getTanks() { return 3; }
+        @Override public FluidStack getFluidInTank(int index) { FluidTank tank = tank(index); return tank == null ? FluidStack.EMPTY : tank.getFluid().copy(); }
+        @Override public int getTankCapacity(int index) { return tank(index) == null ? 0 : AcceleratorJeiRecipe.TANK_CAPACITY; }
+        @Override public boolean isFluidValid(int index, FluidStack stack) { return index >= 0 && index < 2 && tank(index).isFluidValid(stack); }
+        @Override public int fill(FluidStack stack, FluidAction action) { return stack.is(Fluids.WATER) ? coolant.fill(stack, action) : reagent.fill(stack, action); }
+        @Override public FluidStack drain(FluidStack stack, FluidAction action) { return hotCoolant.drain(stack, action); }
+        @Override public FluidStack drain(int amount, FluidAction action) { return hotCoolant.drain(amount, action); }
+    }
 	private NonNullList<ItemStack> stacks = NonNullList.withSize(8, ItemStack.EMPTY);
 
 	public ParticleAcceleratorControllerBlockEntity(BlockPos position, BlockState state) {
@@ -39,6 +102,7 @@ public class ParticleAcceleratorControllerBlockEntity extends RandomizableContai
 		if (level.isClientSide())
 			return;
 		blockEntity.returnLegacyUpgrades();
+        blockEntity.sync.tick();
 		ParticleAcceleratorControllerOnTickUpdateProcedure.execute(level, pos.getX(), pos.getY(), pos.getZ());
 	}
 
@@ -49,15 +113,21 @@ public class ParticleAcceleratorControllerBlockEntity extends RandomizableContai
 			// Read the retired slots too, so existing upgrades can be returned to the world.
 			this.stacks = NonNullList.withSize(12, ItemStack.EMPTY);
 		ContainerHelper.loadAllItems(compound, this.stacks, lookupProvider);
+        coolant.readFromNBT(lookupProvider, compound.getCompound("beamCoolant"));
+        reagent.readFromNBT(lookupProvider, compound.getCompound("beamReagent"));
+        hotCoolant.readFromNBT(lookupProvider, compound.getCompound("beamHotCoolant"));
 	}
 
 	@Override
 	public void saveAdditional(CompoundTag compound, HolderLookup.Provider lookupProvider) {
 		super.saveAdditional(compound, lookupProvider);
 		if (!this.trySaveLootTable(compound)) {
-			ContainerHelper.saveAllItems(compound, this.stacks, lookupProvider);
-		}
-	}
+            ContainerHelper.saveAllItems(compound, this.stacks, lookupProvider);
+        }
+        compound.put("beamCoolant", coolant.writeToNBT(lookupProvider, new CompoundTag()));
+        compound.put("beamReagent", reagent.writeToNBT(lookupProvider, new CompoundTag()));
+        compound.put("beamHotCoolant", hotCoolant.writeToNBT(lookupProvider, new CompoundTag()));
+    }
 
 	@Override
 	public ClientboundBlockEntityDataPacket getUpdatePacket() {

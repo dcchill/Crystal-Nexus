@@ -34,3 +34,29 @@ Place the Depot CLI on the same Depot Cable network as your powered Depot Contro
 Use registry identifiers when names are ambiguous, for example `take minecraft:iron_ingot 64`. `find iron`, `find mod:create`, `find tag:c:ingots`, and amount filters search storage. `list --sort amount-desc --page 2` pages through large depots. `deposit held`, `deposit inventory`, and `deposit <item> <amount>` preserve rejected items. `craft <item> <amount>` recursively crafts using standard crafting-table recipes. `process <item> <amount>` recursively creates an item whose final step runs in an external machine such as Mekanism or AE2; it also retains `process list`, `process add`, and `process remove` for custom processing patterns. `smelt <item> <amount>` runs only compatible furnace or electric-furnace recipes. Use `recipe add <machine_id> <output> <count> <input> <count>...` to program a machine recipe manually; a single input is valid. Use `recipe remove <output>` to delete a programmed machine recipe. Its machine target and ingredients are saved with the depot. Clicking JEI's plus button from the Depot CLI pre-fills this command for unprogrammed recipes, and then pre-fills `process` for that output after the recipe is added during the current session. Use `recipe list <item>`, `recipe prefer <item> <recipe_id>`, and `recipe clear <item>` to control which recipe is tried first for any intermediate or final item. Use `queue clear` to cancel the active crafting job and return its current materials to storage.
 
 Press Up/Down for command history, Tab for server-limited autocomplete, Page Up/Page Down or the mouse wheel to scroll, Enter to submit, and Escape to close. `help`, `help take`, and `help craft` show syntax. All storage and crafting commands are validated and executed by the server.
+
+## Automatic stock replenishment
+
+Use the Terminal tab to maintain a chosen range of stock using the connected crafting processors.
+
+| Command | Effect |
+|---|---|
+| `stock set minecraft:iron_ingot 64 256 process` | Replenish iron ingots through a machine route when stock reaches 64, until at least 256 are stored |
+| `stock set minecraft:oak_planks 16 128` | Maintain planks using crafting recipes |
+| `stock list` | Show current stock, thresholds, route and refill status |
+| `stock off minecraft:iron_ingot` | Pause future automatic refill jobs |
+| `stock on minecraft:iron_ingot` | Enable the target |
+| `stock remove minecraft:iron_ingot` | Delete the target |
+
+Each depot supports up to 64 saved targets. Set the low threshold below the high threshold, with a maximum high target of 1,000,000. The controller checks every five seconds while the owner is online and requests up to 4,096 items per job. Existing crafting preferences, powered processors, job capacity and material reservations apply. Refills resume after shortages clear. Disabling or removing a target lets any current job finish. Use `queue` to see the job's outstanding inputs and outputs, and `queue clear` to cancel current work.
+
+
+## Production planning and factory status
+
+| Command | Effect |
+|---|---|
+| `plan crystalnexus:ferrosteel_ingot 64` | Preview required resources, selected routes, missing materials, machine work and estimated duration |
+| `factory` or `factory all` | List connected processing machines with their live operating state |
+| `factory blocked` | Show only equipment reporting a fault or unavailable state |
+
+Planning accepts quantities from 1 to 4,096 and uses the same crafting preferences and connected processors as the Depot's crafting service. The preview leaves stock, reservations and jobs untouched. Estimated time reflects the available processor count and planned work. Machines waiting for a route or processor may require further configuration. Factory status reports the machines connected to the current Depot network.

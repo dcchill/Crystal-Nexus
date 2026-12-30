@@ -149,6 +149,18 @@ public class EnergyExtractorBlockEntity extends RandomizableContainerBlockEntity
 		return index == 2;
 	}
 
+    public net.neoforged.neoforge.items.IItemHandler automationItems(@Nullable Direction side) {
+        return new net.crystalnexus.world.inventory.MachineUpgradeItemHandler(this, side, 1, Integer.MAX_VALUE) {
+            @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
+                if (slot != 2 || amount <= 0) return ItemStack.EMPTY;
+                ItemStack stored = EnergyExtractorBlockEntity.this.getItem(slot);
+                int count = Math.min(amount, stored.getCount());
+                if (count == 0) return ItemStack.EMPTY;
+                return simulate ? stored.copyWithCount(count) : EnergyExtractorBlockEntity.this.removeItem(slot, count);
+            }
+        };
+    }
+
 	private final GeneratorEnergyStorage energyStorage = new GeneratorEnergyStorage(CrystalnexusConfig.MACHINES.ENERGY_EXTRACTOR.capacity(), CrystalnexusConfig.MACHINES.ENERGY_EXTRACTOR.maxExtract(), this::syncEnergy);
 
 	private void syncEnergy() {

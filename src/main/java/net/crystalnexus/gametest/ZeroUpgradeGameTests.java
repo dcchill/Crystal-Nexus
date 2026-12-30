@@ -210,7 +210,7 @@ public final class ZeroUpgradeGameTests {
         helper.assertTrue(machine.getItem(0).getCount() == 8 && machine.getItem(1).getCount() == 64 && machine.getEnergyStorage().getEnergyStored() == energy, "Full outputs must preserve inputs and energy");
         machine.setItem(1, new ItemStack(Items.IRON_INGOT, 60));
         ChlorophyteSmelterOnTickUpdateProcedure.execute(helper.getLevel(), machine.getBlockPos().getX(), machine.getBlockPos().getY(), machine.getBlockPos().getZ());
-        int perCraft = Math.min(MachineUpgradeHelper.energyCost(machine.getBlockState(), MachineUpgradeHelper.upgrades(machine, 2, 3), 2048), net.crystalnexus.config.CrystalnexusConfig.MACHINES.CHLOROPHYTE_SMELTER.maxExtract());
+        int perCraft = MachineUpgradeHelper.energyCost(machine.getBlockState(), MachineUpgradeHelper.upgrades(machine, 2, 3), 2048);
         helper.assertTrue(machine.getItem(0).getCount() == 4 && machine.getItem(1).getCount() == 64 && energy - machine.getEnergyStorage().getEnergyStored() == 4 * perCraft, "Four crafts must consume four inputs and four normal energy costs");
         machine.setItem(1, new ItemStack(Items.IRON_INGOT, 63));
         machine.getPersistentData().putDouble("progress", 1000);
@@ -397,7 +397,11 @@ public final class ZeroUpgradeGameTests {
         helper.assertTrue(cable.receiveEnergy(4_000_000, true) == 4_000_000 && near.getEnergyStored() == 0, "Simulation must preserve unlimited cable throughput");
         helper.assertTrue(cable.receiveEnergy(4_000_000, false) == 4_000_000 && near.getEnergyStored() == 2_000_000 && far.getEnergyStored() == 2_000_000 && cable.getEnergyStored() == 0, "Zero cables must divide transfers above the Hyper limit evenly");
         helper.setBlock(pos.east(), CrystalnexusModBlocks.BASIC_ENERGY_CABLE.get());
-        helper.assertTrue(cable.receiveEnergy(Integer.MAX_VALUE, true) == 2048, "Mixed networks must preserve slower cable limits");
-        helper.succeed();
+        helper.assertTrue(cable.receiveEnergy(Integer.MAX_VALUE, true) == 0,
+            "A newly connected slower cable must inherit the current tick's usage");
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(cable.receiveEnergy(Integer.MAX_VALUE, true) == 2048, "Mixed networks must preserve slower cable limits");
+            helper.succeed();
+        });
     }
 }

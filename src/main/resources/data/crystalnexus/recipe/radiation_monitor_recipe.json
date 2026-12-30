@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "fcr",
+    "sgs",
+    "frf"
+  ],
+  "key": {
+    "f": {
+      "item": "crystalnexus:azurine_sheet"
+    },
+    "c": {
+      "item": "crystalnexus:carbon_chip"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "s": {
+      "item": "crystalnexus:synthetic_rubber"
+    },
+    "g": {
+      "item": "crystalnexus:geiger_counter"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:radiation_monitor",
+    "count": 1
+  }
+}

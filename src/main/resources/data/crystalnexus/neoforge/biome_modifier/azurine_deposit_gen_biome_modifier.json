@@ -1,0 +1,12 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": [
+    "minecraft:stony_peaks",
+    "minecraft:jagged_peaks",
+    "minecraft:frozen_peaks",
+    "minecraft:badlands",
+    "minecraft:dripstone_caves"
+  ],
+  "features": "crystalnexus:azurine_deposit_gen",
+  "step": "underground_ores"
+}

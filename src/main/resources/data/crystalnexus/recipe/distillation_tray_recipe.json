@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "prp",
+    " b ",
+    "prp"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/azurine"
+    },
+    "r": {
+      "tag": "c:rods/azurine"
+    },
+    "b": {
+      "item": "crystalnexus:azurine_machine_bolt"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:distillation_tray",
+    "count": 2
+  }
+}

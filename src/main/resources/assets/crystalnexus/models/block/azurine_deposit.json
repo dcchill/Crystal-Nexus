@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "crystalnexus:block/azurine_deposit",
+    "particle": "crystalnexus:block/azurine_deposit"
+  }
+}

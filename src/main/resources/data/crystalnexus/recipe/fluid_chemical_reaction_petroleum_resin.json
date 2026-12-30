@@ -1,0 +1,14 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "crystalnexus:petroleum_gas",
+    "amount": 200
+  },
+  "item_input_1": {
+    "tag": "c:slimeballs"
+  },
+  "output": {
+    "fluid": "crystalnexus:resin",
+    "amount": 200
+  }
+}

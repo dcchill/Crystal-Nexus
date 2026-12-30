@@ -40,5 +40,7 @@
   "output": {
     "id": "crystalnexus:hyper_machine_frame",
     "count": 1
-  }
+  },
+  "energy_cost": 2097152,
+  "duration": 240
 }

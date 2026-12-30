@@ -59,6 +59,7 @@ public final class MachineFluidInputBlockEntity extends BlockEntity {
     }
 
     public boolean isBoundTo(BlockPos controller) { return controller.equals(machineController); }
+    @Nullable public BlockPos controllerPos() { return machineController; }
 
     @Nullable private IFluidHandler target() {
         if (level == null || machineController == null || !level.hasChunkAt(machineController)

@@ -17,5 +17,17 @@
   "output": {
     "id": "crystalnexus:dark_matter",
     "count": 1
+  },
+  "beam": {
+    "mode": "synthesis",
+    "base_ticks": 1400,
+    "energy_per_tick": 16384,
+    "min_magnets": 4,
+    "ring_required": true,
+    "coolant": 1000,
+    "reagent": {
+      "fluid": "crystalnexus:argon",
+      "amount": 250
+    }
   }
 }

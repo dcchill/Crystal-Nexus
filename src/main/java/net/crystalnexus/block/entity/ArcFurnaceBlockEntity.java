@@ -155,14 +155,15 @@ public final class ArcFurnaceBlockEntity extends RandomizableContainerBlockEntit
 	}
 
 	public boolean consumeEnergy(int amount) {
-		if (energyStorage.getEnergyStored() < amount) return false;
+        if (energyStorage.getEnergyStored() < amount || net.crystalnexus.util.MachineMaintenance.due(this)) return false;
 		int remaining = amount;
 		while (remaining > 0) {
 			int extracted = energyStorage.extractEnergy(remaining, false);
 			if (extracted <= 0) return false;
-			remaining -= extracted;
-		}
-		return true;
+            remaining -= extracted;
+        }
+        net.crystalnexus.util.MachineMaintenance.recordWork(this, amount);
+        return true;
 	}
 
 	public void setHeatingCoresActive(boolean active) {

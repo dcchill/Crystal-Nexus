@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
@@ -50,7 +50,7 @@ import java.util.stream.IntStream;
 
 public final class GravitationalArrayControllerBlockEntity extends RandomizableContainerBlockEntity implements WorldlyContainer, MultiblockPortTarget {
     public static final int TANK_CAPACITY = 1_000_000;
-    private static final double FORMATION_Y_OFFSET = -10.0D;
+
     private static final int VALIDATION_INTERVAL = 20;
     private static final int OUTPUT_SLOT = 4;
     private static final ResourceLocation STRUCTURE = ResourceLocation.fromNamespaceAndPath("crystalnexus", "gravitational_array_new");
@@ -59,17 +59,10 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
         stack -> net.crystalnexus.util.FluidIngredientHelper.matches(stack, CrystalnexusModFluids.TEMPORAL_ESSENCE.get())) {
         @Override protected void onContentsChanged() { sync(); }
     };
-	private final EnergyStorage energyStorage = new EnergyStorage(
-		CrystalnexusConfig.MACHINES.MACHINE_ENERGY_INPUT.capacity(),
-		CrystalnexusConfig.MACHINES.MACHINE_ENERGY_INPUT.maxReceive(),
-		CrystalnexusConfig.MACHINES.MACHINE_ENERGY_INPUT.maxExtract()) {
-		@Override public int receiveEnergy(int amount, boolean simulate) {
-			int moved = super.receiveEnergy(amount, simulate); if (!simulate && moved > 0) sync(); return moved;
-		}
-		@Override public int extractEnergy(int amount, boolean simulate) {
-			int moved = super.extractEnergy(amount, simulate); if (!simulate && moved > 0) sync(); return moved;
-		}
-	};
+    private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this,
+        CrystalnexusConfig.MACHINES.GRAVITATIONAL_ARRAY.capacity(),
+        CrystalnexusConfig.MACHINES.GRAVITATIONAL_ARRAY.maxReceive(),
+        CrystalnexusConfig.MACHINES.GRAVITATIONAL_ARRAY.maxExtract(), this::sync);
     private final List<BlockPos> energyInputs = new ArrayList<>();
     private final List<BlockPos> fluidInputs = new ArrayList<>();
     @Nullable private StructureNbtValidator.Match structure;
@@ -78,6 +71,9 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
     @Nullable private ResourceLocation activeRecipe;
     private int progress;
     private int activeDuration;
+    private long activeEnergy;
+    private int activeFluid;
+    private String status = "Incomplete structure";
     private long consumedEnergy;
     private int consumedFluid;
     private int validationDelay;
@@ -89,10 +85,13 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
     public FluidTank getTemporalFluidTank() { return temporalFluid; }
     public int getProgress() { return progress; }
     public int getActiveDuration() { return activeDuration; }
+    public long getConsumedEnergy() { return consumedEnergy; }
+    public int getConsumedFluid() { return consumedFluid; }
+    public String getStatus() { return status; }
     public boolean isFormed() { return formed; }
     @Nullable public Vec3 getFormationCenter() { return formationCenter; }
     @Nullable public Vec3 getFormationRenderCenter() {
-        return formationCenter == null ? null : formationCenter.add(0.0D, FORMATION_Y_OFFSET, 0.0D);
+        return formationCenter;
     }
     public Optional<GravitationalArrayRecipe> getActiveRecipeForRender() {
         if (level == null || activeRecipe == null) return Optional.empty();
@@ -119,20 +118,26 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
             validateStructure(serverLevel);
             validationDelay = VALIDATION_INTERVAL;
         }
-        if (structure == null) return;
+        if (structure == null) { setStatus("Incomplete structure"); return; }
+        if (net.crystalnexus.util.MachineMaintenance.due(this)) { setStatus("Maintenance required"); return; }
 
-        RecipeHolder<GravitationalArrayRecipe> holder = activeRecipe == null
-            ? findRecipe(serverLevel).orElse(null) : findRecipe(serverLevel, activeRecipe).orElse(null);
-        if (holder == null) return;
+        RecipeHolder<GravitationalArrayRecipe> holder = activeRecipe == null ? null : findRecipe(serverLevel, activeRecipe).orElse(null);
+        if (activeRecipe != null && (holder == null || holder.value().consumptionPlan(inputStacks()).length == 0
+                || activeDuration != holder.value().duration() || activeEnergy != holder.value().energy()
+                || activeFluid != holder.value().temporalFluid() || progress < 0 || progress >= activeDuration)) {
+            resetActive();
+            holder = null;
+            sync();
+        }
+        if (holder == null) holder = findRecipe(serverLevel).orElse(null);
+        if (holder == null) { setStatus("Waiting for stellar materials"); return; }
         GravitationalArrayRecipe recipe = holder.value();
-        if (activeRecipe != null && activeDuration == 0) activeDuration = recipe.duration();
-        if (!canFinish(recipe) || recipe.consumptionPlan(inputStacks()).length == 0) return;
+        if (!canFinish(recipe)) { setStatus("Output full"); return; }
         if (activeRecipe == null) {
             activeRecipe = holder.id();
-            progress = 0;
             activeDuration = recipe.duration();
-            consumedEnergy = 0;
-            consumedFluid = 0;
+            activeEnergy = recipe.energy();
+            activeFluid = recipe.temporalFluid();
             sync();
         }
 
@@ -141,13 +146,17 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
         int nextFluid = (int) GravitationalArrayCostSchedule.cumulative(recipe.temporalFluid(), progress + 1, recipe.duration());
         long energyCost = nextEnergy - consumedEnergy;
         int fluidCost = nextFluid - consumedFluid;
-        if (temporalFluid.getFluidAmount() < fluidCost) return;
-
-        consumedEnergy += extractEnergy(energyCost);
-        if (consumedEnergy < nextEnergy) return;
+        if (temporalFluid.getFluidAmount() < fluidCost) { setStatus("Waiting for Temporal Essence"); return; }
+        int payment = (int) Math.min(Math.max(0, energyCost), energyStorage.getEnergyStored());
+        if (energyStorage.consume(payment)) {
+            consumedEnergy += payment;
+            if (payment > 0) setChanged();
+        }
+        if (consumedEnergy < nextEnergy) { setStatus("Waiting for FE"); return; }
         temporalFluid.drain(fluidCost, IFluidHandler.FluidAction.EXECUTE);
         consumedFluid = nextFluid;
         progress++;
+        setStatus("Forming star");
         setChanged();
         if (progress >= recipe.duration()) complete(serverLevel, recipe);
         else if (progress % 20 == 0) sync();
@@ -203,7 +212,7 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
     private Optional<RecipeHolder<GravitationalArrayRecipe>> findRecipe(ServerLevel level) {
         return level.getRecipeManager().getAllRecipesFor(GravitationalArrayRecipe.Type.INSTANCE).stream()
             .filter(holder -> holder.value().consumptionPlan(inputStacks()).length != 0)
-            .filter(holder -> canFinish(holder.value())).findFirst();
+            .sorted(java.util.Comparator.comparing(holder -> holder.id().toString())).findFirst();
     }
 
     private Optional<RecipeHolder<GravitationalArrayRecipe>> findRecipe(ServerLevel level, ResourceLocation id) {
@@ -222,11 +231,21 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
             && output.getCount() + result.getCount() <= result.getMaxStackSize();
     }
 
-    private long extractEnergy(long requested) {
-		return energyStorage.extractEnergy((int) Math.min(Integer.MAX_VALUE, requested), false);
+    @Override public ProcessEnergyStorage multiblockEnergyInput() { return energyStorage; }
+
+    private void resetActive() {
+        activeRecipe = null;
+        progress = 0;
+        activeDuration = 0;
+        activeEnergy = 0;
+        activeFluid = 0;
+        consumedEnergy = 0;
+        consumedFluid = 0;
     }
 
-	@Override public EnergyStorage multiblockEnergyInput() { return energyStorage; }
+    private void setStatus(String next) {
+        if (!status.equals(next)) { status = next; sync(); }
+    }
 
     private void complete(ServerLevel level, GravitationalArrayRecipe recipe) {
         int[] plan = recipe.consumptionPlan(inputStacks());
@@ -241,11 +260,8 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
         level.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         level.playSound(null, BlockPos.containing(center), SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 3.0F, 0.55F);
         level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.7F, 1.35F);
-        activeRecipe = null;
-        progress = 0;
-        activeDuration = 0;
-        consumedEnergy = 0;
-        consumedFluid = 0;
+        resetActive();
+        status = "Star complete";
         sync();
     }
 
@@ -326,6 +342,9 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
             ? new Vec3(tag.getDouble("formationX"), tag.getDouble("formationY"), tag.getDouble("formationZ")) : null;
         progress = tag.getInt("progress");
         activeDuration = tag.getInt("activeDuration");
+        activeEnergy = tag.getLong("activeEnergy");
+        activeFluid = tag.getInt("activeFluid");
+        status = tag.contains("status") ? tag.getString("status") : "Incomplete structure";
         consumedEnergy = tag.getLong("consumedEnergy");
         consumedFluid = tag.getInt("consumedFluid");
     }
@@ -344,6 +363,9 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
         }
         tag.putInt("progress", progress);
         tag.putInt("activeDuration", activeDuration);
+        tag.putLong("activeEnergy", activeEnergy);
+        tag.putInt("activeFluid", activeFluid);
+        tag.putString("status", status);
         tag.putLong("consumedEnergy", consumedEnergy);
         tag.putInt("consumedFluid", consumedFluid);
     }

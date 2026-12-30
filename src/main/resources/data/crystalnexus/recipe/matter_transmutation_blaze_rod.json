@@ -31,5 +31,7 @@
   "output": {
     "id": "minecraft:blaze_rod",
     "count": 32
-  }
+  },
+  "energy_cost": 262144,
+  "duration": 160
 }

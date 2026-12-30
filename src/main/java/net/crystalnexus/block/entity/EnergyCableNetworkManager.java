@@ -66,6 +66,8 @@ public final class EnergyCableNetworkManager {
         private final Set<BlockPos> registered = new HashSet<>();
         private final Map<BlockPos, Network> byCable = new HashMap<>();
         private final List<Network> networks = new ArrayList<>();
+        private final Map<BlockPos, Integer> rebuiltUsage = new HashMap<>();
+        private long rebuiltUsageTick = Long.MIN_VALUE;
         private boolean dirty = true;
 
         private LevelNetworks(ServerLevel level) { this.level = level; }
@@ -87,6 +89,16 @@ public final class EnergyCableNetworkManager {
         private void ensureTopology() {
             if (!dirty) return;
             dirty = false;
+            long tick = level.getGameTime();
+            if (rebuiltUsageTick != tick) {
+                rebuiltUsageTick = tick;
+                rebuiltUsage.clear();
+            }
+            Map<BlockPos, Network> previousNetworks = new HashMap<>(byCable);
+            previousNetworks.forEach((pos, network) -> {
+                if (network.budgetTick == tick && network.transferred > 0)
+                    rebuiltUsage.merge(pos, network.transferred, Math::max);
+            });
             byCable.clear();
             networks.clear();
 
@@ -136,6 +148,19 @@ public final class EnergyCableNetworkManager {
                     .thenComparingInt(endpoint -> endpoint.cableSide.ordinal())
                     .thenComparingLong(endpoint -> endpoint.cablePos.asLong()));
                 Network network = new Network(List.copyOf(component), List.copyOf(endpoints), componentLimit);
+                // Splitting, merging, or invalidating a grid cannot replenish a cable's
+                // current-tick budget. Carry forward the largest overlapping usage.
+                Network previousCursor = null;
+                for (BlockPos cablePos : component) {
+                    Network previous = previousNetworks.get(cablePos);
+                    if (previousCursor == null && previous != null) previousCursor = previous;
+                    network.transferred = Math.max(network.transferred, rebuiltUsage.getOrDefault(cablePos, 0));
+                }
+                if (previousCursor != null) {
+                    network.sourceCursor = previousCursor.sourceCursor;
+                    network.sinkCursor = previousCursor.sinkCursor;
+                }
+                network.budgetTick = tick;
                 networks.add(network);
                 component.forEach(pos -> byCable.put(pos, network));
             }
@@ -151,6 +176,7 @@ public final class EnergyCableNetworkManager {
 
         private void flushLegacy(Network network) {
             for (BlockPos pos : network.cables) {
+                if (network.remaining(level.getGameTime()) == 0) break;
                 if (!(level.getBlockEntity(pos) instanceof EnergyCableMk2BlockEntity cable)) continue;
                 int stored = cable.legacyEnergy();
                 if (stored <= 0) continue;
@@ -164,6 +190,7 @@ public final class EnergyCableNetworkManager {
             if (count == 0) return;
             int start = Math.floorMod(network.sourceCursor++, count);
             for (int offset = 0; offset < count; offset++) {
+                if (network.remaining(level.getGameTime()) == 0) break;
                 Endpoint source = network.endpoints.get((start + offset) % count);
                 EnergyCableMk2BlockEntity cable = cable(source.cablePos);
                 if (cable == null || !cable.canPullFrom(source.cableSide)) continue;
@@ -192,7 +219,7 @@ public final class EnergyCableNetworkManager {
                           int offered, boolean simulate, @Nullable Endpoint source) {
             EnergyCableMk2BlockEntity origin = cable(routeOrigin);
             if (origin == null) return 0;
-            int budget = Math.min(offered, Math.min(origin.maxTransfer(), network.transferLimit));
+            int budget = Math.min(offered, Math.min(origin.maxTransfer(), network.remaining(level.getGameTime())));
             IEnergyStorage sourceStorage = source == null ? null : energyAt(source.externalPos, source.externalSide());
             if (source != null && (sourceStorage == null || !sourceStorage.canExtract())) return 0;
             if (sourceStorage != null) budget = Math.min(budget, sourceStorage.extractEnergy(budget, true));
@@ -236,6 +263,8 @@ public final class EnergyCableNetworkManager {
             }
             if (simulate) return budget - remaining;
 
+            int reserved = budget - remaining;
+            network.transferred += reserved;
             int total = 0;
             for (int offset = 0; offset < count; offset++) {
                 int index = (start + offset) % count;
@@ -250,6 +279,7 @@ public final class EnergyCableNetworkManager {
                     total += moved;
                 }
             }
+            network.transferred -= reserved - total;
             if (total > 0) {
                 network.sinkCursor = (start + 1) % count;
                 if (source != null) origin.markAutomaticInput(source.cableSide);
@@ -280,11 +310,21 @@ public final class EnergyCableNetworkManager {
         private final int transferLimit;
         private int sourceCursor;
         private int sinkCursor;
+        private long budgetTick = Long.MIN_VALUE;
+        private int transferred;
 
         private Network(List<BlockPos> cables, List<Endpoint> endpoints, int transferLimit) {
             this.cables = cables;
             this.endpoints = endpoints;
             this.transferLimit = transferLimit;
+        }
+
+        private int remaining(long tick) {
+            if (budgetTick != tick) {
+                budgetTick = tick;
+                transferred = 0;
+            }
+            return Math.max(0, transferLimit - transferred);
         }
     }
 

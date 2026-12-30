@@ -40,5 +40,7 @@
   "output": {
     "id": "crystalnexus:warp_pad",
     "count": 1
-  }
+  },
+  "energy_cost": 1048576,
+  "duration": 200
 }

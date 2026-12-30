@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "crystalnexus:petroleum_gas",
+    "crystalnexus:flowing_petroleum_gas"
+  ]
+}

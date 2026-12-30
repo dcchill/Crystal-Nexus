@@ -84,10 +84,10 @@ The Ore Scanner is a utility item for finding ore. Use it before mining or setti
 
 Controls:
 
-- Right-click/use to scan for nearby ores.
-- Each scan costs 5,120 FE from battery items in your inventory.
-- Sneak + right-click/use while looking at an ore within about to set that ore as the scanner filter.
-- Sneak + right-click/use while not looking at an ore clears the filter back to all ores.
+- Right-click/use to scan loaded terrain within 32 blocks for ores, renewable nodes and regional deposits.
+- Each area scan costs 5,120 FE from the scanner's internal charge. The nearest discovered regional deposit is reported with its grade and reserve.
+- Sneak-right-click while looking at an ore or node within six blocks to set its material as the scanner filter. Sneak-right-click elsewhere clears the filter.
+- Right-click a regional deposit directly to survey its composition, elevation, grade, remaining reserve and minimum extraction head for 256 FE.
 
 ### Florathane Wand
 
@@ -242,7 +242,7 @@ Carbon armor belongs to the advanced Carbon Fiber branch.
 
 ### Geiger Counter
 
-Used to detect radiation or radioactive areas/items. Helpful around Blutonium and reactor setups.
+A powered counter reports local radiation intensity, accumulated dose and a compass pointer toward the strongest nearby source. It detects radioactive blocks, dropped material and stored fuel, waste and slurry. Reinforced Concrete and reactor shielding reduce the reading, and Shielded Waste Drums reduce emissions from their contents. Hazmat protection prevents new sickness damage and helps dose recover.
 
 ### Hazmat Enchantment
 

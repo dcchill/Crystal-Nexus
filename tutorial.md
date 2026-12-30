@@ -21,7 +21,7 @@ This guide covers the major functional blocks in the Crystal Nexus mod, detailin
 
 ### Zero Point (Multiblock)
 - Function: Endgame, extreme power generation. 
-- How to Build: Requires Zero Point Core and surrounding structure.
+- How to Build: Complete the 49 × 49 × 49 containment facility shown in JEI. Install the four Stellar Stabilizer Assemblies, supply a fresh Zero Star and charge the controller with 4 billion FE through the two input ports.
 
 ### Energy Cables (Basic, Mk2, Energy Splitter, Energy Refractor)
 - Function: Transfers energy from generators to machines.

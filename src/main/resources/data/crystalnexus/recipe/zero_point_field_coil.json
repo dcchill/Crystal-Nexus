@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "opo",
+    "dcd",
+    "obo"
+  ],
+  "key": {
+    "o": {
+      "item": "crystalnexus:obsidrax_sheet"
+    },
+    "p": {
+      "item": "crystalnexus:precision_circuit_board"
+    },
+    "d": {
+      "item": "crystalnexus:dark_matter"
+    },
+    "c": {
+      "item": "crystalnexus:induction_coil"
+    },
+    "b": {
+      "item": "crystalnexus:hyper_machine_frame"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:zero_point_field_coil",
+    "count": 1
+  }
+}

@@ -14,5 +14,12 @@
       "id": "crystalnexus:silicon",
       "count": 2
     }
-  ]
+  ],
+  "beam": {
+    "mode": "transformation",
+    "base_ticks": 1000,
+    "energy_per_tick": 8192,
+    "min_magnets": 2,
+    "coolant": 250
+  }
 }

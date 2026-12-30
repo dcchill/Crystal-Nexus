@@ -72,10 +72,10 @@ public final class PlasmaGeneratorGameTests {
             "A formed generator with Argon and output capacity must report Generating");
         helper.assertTrue(!find(helper, CrystalnexusModBlocks.PLASMA_BLOCK.get()).isEmpty(),
             "An operating generator must place its configured physical plasma trail in the tube");
-        helper.assertTrue(controller.getArgonTank().getFluidAmount() == 92,
-            "One balanced group must consume eight mB per tick");
-        helper.assertTrue(controller.getOutputPerTick() == 640_000
-                && output.getEnergyStorage().getEnergyStored() == 640_000,
+        helper.assertTrue(controller.getArgonTank().getFluidAmount() == 96,
+            "One balanced group must consume four mB per tick");
+        helper.assertTrue(controller.getOutputPerTick() == 320_000
+                && output.getEnergyStorage().getEnergyStored() == 320_000,
             "The generator must emit its reported FE/t through the multiblock energy output");
         List<BlockPos> heatingCores = find(helper, CrystalnexusModBlocks.HEATING_CORE.get());
         helper.assertTrue(!heatingCores.isEmpty() && heatingCores.stream()
@@ -175,17 +175,23 @@ public final class PlasmaGeneratorGameTests {
     public static void starvationFullBufferAndPartialOutput(GameTestHelper helper) {
         var controller = formedController(helper);
         installBalancedGroup(controller);
-        controller.getArgonTank().fill(new FluidStack(CrystalnexusModFluids.ARGON.get(), 7), IFluidHandler.FluidAction.EXECUTE);
+        int demand = (int) Math.ceil(controller.getGrid().argonPerTick());
+        int generated = controller.getGrid().outputPerTick();
+        controller.getArgonTank().fill(new FluidStack(CrystalnexusModFluids.ARGON.get(), demand - 1), IFluidHandler.FluidAction.EXECUTE);
         controller.serverTick();
-        helper.assertTrue(!controller.isOperating() && controller.getArgonTank().getFluidAmount() == 7,
+        helper.assertTrue(!controller.isOperating() && controller.getArgonTank().getFluidAmount() == demand - 1,
             "Insufficient fuel must pause the entire grid without draining it");
         controller.getArgonTank().fill(new FluidStack(CrystalnexusModFluids.ARGON.get(), 100), IFluidHandler.FluidAction.EXECUTE);
         var saved = controller.saveWithFullMetadata(helper.getLevel().registryAccess());
         saved.putInt("energy", 99_999_999);
         controller.loadWithComponents(saved, helper.getLevel().registryAccess());
         controller.serverTick();
-        helper.assertTrue(controller.isOperating() && controller.getOutputPerTick() == 1
-            && controller.getArgonTank().getFluidAmount() == 99, "Partial FE capacity must still consume full fuel");
+        helper.assertTrue(!controller.isOperating() && controller.getStatus().equals("Energy Output Full")
+            && controller.getArgonTank().getFluidAmount() == demand + 99, "Partial FE capacity must pause fuel use");
+        controller.multiblockEnergyOutput().extractEnergy(generated - 1, false);
+        controller.serverTick();
+        helper.assertTrue(controller.isOperating() && controller.getOutputPerTick() == generated
+            && controller.getArgonTank().getFluidAmount() == 99, "A full generation tick must debit exactly its fuel and generate the entire FE budget");
         controller.serverTick();
         helper.assertTrue(!controller.isOperating() && controller.getStatus().equals("Energy Output Full")
             && controller.getArgonTank().getFluidAmount() == 99, "Full buffer must pause injection");
@@ -198,18 +204,20 @@ public final class PlasmaGeneratorGameTests {
         controller.setItem(0, new ItemStack(CrystalnexusModItems.PLASMA_INJECTOR.get()));
         controller.getArgonTank().fill(new FluidStack(CrystalnexusModFluids.ARGON.get(), 10_000), IFluidHandler.FluidAction.EXECUTE);
         controller.serverTick();
-        helper.assertTrue(controller.isOperating() && controller.getOutputPerTick() == 0 && controller.getHeat(0) == 8,
+        helper.assertTrue(controller.isOperating() && controller.getOutputPerTick() == 0 && Math.abs(controller.getHeat(0) - 3.5) < 0.00001,
             "Unconnected Injector must still burn Argon, generate heat, and activate plasma");
         controller.removeItem(0, 1);
         controller.serverTick();
-        helper.assertTrue(controller.getHeat(0) == 7, "Removing components must not reset local heat");
+        helper.assertTrue(Math.abs(controller.getHeat(0) - 2.465) < 0.00001, "Removing components must retain heat and apply passive cooling");
         controller.setItem(0, new ItemStack(CrystalnexusModItems.PLASMA_INJECTOR.get()));
         controller.serverTick();
+        for (int slot : new int[]{13, 21, 22, 23, 31})
+            controller.setItem(slot, new ItemStack(CrystalnexusModItems.HIGH_FLOW_PLASMA_INJECTOR.get()));
         var saved = controller.saveWithFullMetadata(helper.getLevel().registryAccess());
-        saved.putDouble("heat0", PlasmaGrid.HEAT_LIMIT - 1);
+        saved.putDouble("heat22", PlasmaGrid.HEAT_LIMIT - 1);
         saved.putInt("energy", 123_456);
         controller.loadWithComponents(saved, helper.getLevel().registryAccess());
-        helper.assertTrue(controller.getHeat(0) == PlasmaGrid.HEAT_LIMIT - 1 && !controller.getItem(0).isEmpty(),
+        helper.assertTrue(controller.getHeat(22) == PlasmaGrid.HEAT_LIMIT - 1 && !controller.getItem(22).isEmpty(),
             "Inventory and local heat must survive NBT reload");
         controller.serverTick();
         helper.assertTrue(controller.getStatus().equals("Plasma Arc Failure") && controller.getArgonTank().isEmpty()

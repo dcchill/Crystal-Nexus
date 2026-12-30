@@ -22,11 +22,19 @@ public class CrystalnexusModTabs {
 	public static final DeferredRegister<CreativeModeTab> REGISTRY = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CrystalnexusMod.MODID);
 	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CRYSTAL_NEXUS_TAB = REGISTRY.register("crystal_nexus_tab",
 			() -> CreativeModeTab.builder().title(Component.translatable("item_group.crystalnexus.crystal_nexus_tab")).icon(() -> new ItemStack(CrystalnexusModItems.ANCIENT_CRYSTAL.get())).displayItems((parameters, tabData) -> {
+				tabData.accept(CrystalnexusModItems.FIELD_GUIDE.get());
 				 tabData.accept(CrystalnexusModItems.UNIVERSAL_DRONE.get());
                  tabData.accept(CrystalnexusModItems.DRONE_CONTROLLER.get());
                  tabData.accept(CrystalnexusModBlocks.ASSEMBLY_LINE_CASING.get().asItem());
 				 tabData.accept(CrystalnexusModBlocks.ASSEMBLY_LINE_CONTROLLER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.DIESEL_GENERATOR_DRIVESHAFT.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INDUSTRIAL_CENTRIFUGE.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.DISTILLATION_TOWER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INDUSTRIAL_BOILER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.HEAT_EXCHANGER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INDUSTRIAL_TURBINE.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.DISTILLATION_TRAY.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INDUSTRIAL_TURBINE_ROTOR.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.DIESEL_GENERATOR_CONTROLLER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MULTIBLOCK_RESEARCH_STATION.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_FRAME.get().asItem());
@@ -43,6 +51,25 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModBlocks.FERROSTEEL_PRESS.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.CRAFTING_FACTORY.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.NODE_MINER.get().asItem());
+				tabData.accept(CrystalnexusModItems.IRON_DEPOSIT.get());
+				tabData.accept(CrystalnexusModItems.COPPER_DEPOSIT.get());
+				tabData.accept(CrystalnexusModItems.AZURINE_DEPOSIT.get());
+				tabData.accept(CrystalnexusModItems.BLUTONIUM_DEPOSIT.get());
+				tabData.accept(CrystalnexusModItems.OIL_RESERVOIR.get());
+				tabData.accept(CrystalnexusModItems.AZURINE_EXTRACTION_HEAD.get());
+				tabData.accept(CrystalnexusModItems.FERROSTEEL_EXTRACTION_HEAD.get());
+				tabData.accept(CrystalnexusModItems.RADIOACTIVE_GANGUE.get());
+				tabData.accept(CrystalnexusModItems.SHIELDED_FLUID_CASK.get());
+				tabData.accept(CrystalnexusModItems.RADIATION_MONITOR.get());
+				tabData.accept(CrystalnexusModItems.GEOTECHNICAL_RESEARCH_REPORT.get());
+				tabData.accept(CrystalnexusModItems.METALLURGICAL_RESEARCH_REPORT.get());
+				tabData.accept(CrystalnexusModItems.NUCLEAR_SAFETY_REPORT.get());
+				tabData.accept(CrystalnexusModItems.DRILL_CUTTINGS.get());
+				tabData.accept(CrystalnexusModItems.PRECISION_CARBON_CHARGE.get());
+				tabData.accept(CrystalnexusModItems.AZURINE_CONCENTRATE.get());
+				tabData.accept(CrystalnexusModItems.FACTORY_MONITOR.get());
+				tabData.accept(CrystalnexusModItems.REACTOR_SAFETY_CONTROLLER.get());
+				tabData.accept(CrystalnexusModItems.NEUTRON_SHIELD.get());
 				tabData.accept(CrystalnexusModBlocks.NODE_EXTRACTOR.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.OXYGEN_COLLECTOR.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.TURBINE.get().asItem());
@@ -52,6 +79,7 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModBlocks.STEAM_ENGINE_UPGRADE.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.FLUID_PACKAGER.get().asItem());
 				tabData.accept(CrystalnexusModItems.ANCIENT_CRYSTAL.get());
+				tabData.accept(CrystalnexusModItems.IRON_HAMMER.get());
 				tabData.accept(CrystalnexusModItems.CRYSTALALLOY_HAMMER.get());
 				tabData.accept(CrystalnexusModItems.CHLOROPHYTE_HAMMER.get());
 				tabData.accept(CrystalnexusModItems.TITANIUM_HAMMER.get());
@@ -151,11 +179,15 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.NEUTRONIC_REDSTONE.get());
 				tabData.accept(CrystalnexusModItems.NEUTRONIC_REDSTONE_FUEL_CELL.get());
 				tabData.accept(CrystalnexusModItems.SPENT_REACTOR_CELL.get());
+				tabData.accept(CrystalnexusModItems.COOLED_REACTOR_CELL.get());
+				tabData.accept(CrystalnexusModItems.VITRIFIED_NUCLEAR_WASTE.get());
+				tabData.accept(CrystalnexusModItems.SHIELDED_WASTE_DRUM.get());
 				tabData.accept(CrystalnexusModItems.PURE_BLUTONIUM.get());
 				tabData.accept(CrystalnexusModBlocks.BLU_TNT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.BLUTONIUM_BLOCK.get().asItem());
 				tabData.accept(CrystalnexusModItems.BLUTONIUM_WASTE.get());
 				tabData.accept(CrystalnexusModBlocks.CHEMICAL_REACTION_CHAMBER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.ORE_WASHER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MEGA_CHEMICAL_REACTION_CHAMBER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.REFINERY.get().asItem());
@@ -192,6 +224,10 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.HOT_METEORITE_ALLOY.get());
 				tabData.accept(CrystalnexusModItems.METEORITE_SHEET.get());
 				tabData.accept(CrystalnexusModItems.OBSIDIAN_DUST.get());
+				tabData.accept(CrystalnexusModItems.IRON_DUST.get());
+				tabData.accept(CrystalnexusModItems.COPPER_DUST.get());
+				tabData.accept(CrystalnexusModItems.GOLD_DUST.get());
+				tabData.accept(CrystalnexusModItems.COPPER_NUGGET.get());
 				tabData.accept(CrystalnexusModItems.LAPIS_DUST.get());
 				tabData.accept(CrystalnexusModItems.AMETHYST_DUST.get());
 				tabData.accept(CrystalnexusModItems.AZURINE_DUST.get());
@@ -218,6 +254,12 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModBlocks.MACHINEBLOCK.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.ORE_PROCESSOR.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_ENERGY_INPUT.get().asItem());
+				tabData.accept(CrystalnexusModItems.CRYSTAL_TRANSFORMER.get());
+				tabData.accept(CrystalnexusModItems.FERROSTEEL_TRANSFORMER.get());
+				tabData.accept(CrystalnexusModItems.OBSIDRAX_TRANSFORMER.get());
+				tabData.accept(CrystalnexusModItems.MAINTENANCE_KIT.get());
+				tabData.accept(CrystalnexusModItems.FERROSTEEL_POWER_PORT_UPGRADE.get());
+				tabData.accept(CrystalnexusModItems.OBSIDRAX_POWER_PORT_UPGRADE.get());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_ENERGY_OUTPUT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_FLUID_INPUT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_CORE.get().asItem());
@@ -239,6 +281,9 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.DEPOT_STORAGE_UPGRADE.get());
 				tabData.accept(CrystalnexusModBlocks.ZERO_POINT.get().asItem());
 				tabData.accept(CrystalnexusModItems.ZERO_POINT_CORE.get());
+				tabData.accept(CrystalnexusModItems.STELLAR_STABILIZER.get());
+				tabData.accept(CrystalnexusModItems.ZERO_POINT_FIELD_COIL.get());
+				tabData.accept(CrystalnexusModItems.STELLAR_STABILIZER_ASSEMBLY.get());
 				tabData.accept(CrystalnexusModItems.SILICON.get());
 				tabData.accept(CrystalnexusModItems.SILICON_WAFER.get());
 				tabData.accept(CrystalnexusModItems.CELESTIAL_SILICON_WAFER.get());
@@ -250,6 +295,7 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.COMPUTATION_NODE.get());
 				tabData.accept(CrystalnexusModBlocks.COMPUTATION_CLUSTER.get().asItem());
 				tabData.accept(CrystalnexusModItems.LASER_DIODE.get());
+				tabData.accept(CrystalnexusModItems.PRINTED_CIRCUIT_BOARD.get());
 				tabData.accept(CrystalnexusModItems.BLANK_CHIP.get());
 				tabData.accept(CrystalnexusModItems.RANGE_UPGRADE.get());
 				tabData.accept(CrystalnexusModItems.PARALLELIZATION_CHIP.get());
@@ -257,6 +303,7 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.ACCELERATION_UPGRADE.get());
 				tabData.accept(CrystalnexusModItems.FE_EFFICIENCY_UPGRADE.get());
 				tabData.accept(CrystalnexusModItems.LINK_CARD.get());
+				tabData.accept(CrystalnexusModItems.CARBON_CIRCUIT_BOARD.get());
 				tabData.accept(CrystalnexusModItems.CARBON_CHIP.get());
 				tabData.accept(CrystalnexusModItems.CARBON_RANGE_UPGRADE.get());
 				tabData.accept(CrystalnexusModItems.CARBON_ACCELERATION_UPGRADE.get());
@@ -267,6 +314,7 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.BLANK_SSD.get());
 				tabData.accept(CrystalnexusModItems.REACTOR_UPGRADE.get());
 				tabData.accept(CrystalnexusModItems.REACTOR_UPGRADE_PERMAFROST.get());
+				tabData.accept(CrystalnexusModItems.PRECISION_CIRCUIT_BOARD.get());
 				tabData.accept(CrystalnexusModItems.OMEGA_CHIP.get());
 				tabData.accept(CrystalnexusModItems.BATTERY_PART.get());
 				tabData.accept(CrystalnexusModItems.BATTERY_CELL.get());
@@ -484,6 +532,10 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModBlocks.CRYSTAL_TANK.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.PIPE_STRAIGHT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.COPPER_FLUID_PIPE.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.FERROSTEEL_FLUID_PIPE.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.AZURINE_FLUID_PUMP.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.FERROSTEEL_FLUID_PUMP.get().asItem());
+				tabData.accept(CrystalnexusModItems.HYDRAULIC_CALIBRATION_REPORT.get());
 				tabData.accept(CrystalnexusModBlocks.PIPE_JUNCTION.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.BATTERY.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.EE_BATTERY.get().asItem());
@@ -548,6 +600,12 @@ public class CrystalnexusModTabs {
 			}).withTabsBefore(CRYSTAL_NEXUS_LOGISTICS.getId()).build());
 	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CRYSTAL_NEXUS_MACHINES = REGISTRY.register("crystal_nexus_machines",
 			() -> CreativeModeTab.builder().title(Component.translatable("item_group.crystalnexus.crystal_nexus_machines")).icon(() -> new ItemStack(CrystalnexusModBlocks.PARTS_ASSEMBLER.get())).displayItems((parameters, tabData) -> {
+				tabData.accept(CrystalnexusModBlocks.DISTILLATION_TOWER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INDUSTRIAL_BOILER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.HEAT_EXCHANGER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INDUSTRIAL_TURBINE.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.DISTILLATION_TRAY.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INDUSTRIAL_TURBINE_ROTOR.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.IRON_SMELTER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.PARTS_ASSEMBLER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.AZURINE_LATHE.get().asItem());
@@ -578,6 +636,7 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModBlocks.HYPER_REFINERY.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.CRYSTAL_PURIFIER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.CHEMICAL_REACTION_CHAMBER.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.ORE_WASHER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.CIRCUIT_PRESS.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.EXTRACTINATOR.get().asItem());
@@ -645,6 +704,10 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.HOT_METEORITE_ALLOY.get());
 				tabData.accept(CrystalnexusModItems.METEORITE_SHEET.get());
 				tabData.accept(CrystalnexusModItems.OBSIDIAN_DUST.get());
+				tabData.accept(CrystalnexusModItems.IRON_DUST.get());
+				tabData.accept(CrystalnexusModItems.COPPER_DUST.get());
+				tabData.accept(CrystalnexusModItems.GOLD_DUST.get());
+				tabData.accept(CrystalnexusModItems.COPPER_NUGGET.get());
 				tabData.accept(CrystalnexusModItems.LAPIS_DUST.get());
 				tabData.accept(CrystalnexusModItems.AMETHYST_DUST.get());
 				tabData.accept(CrystalnexusModItems.AZURINE_DUST.get());
@@ -757,6 +820,7 @@ public class CrystalnexusModTabs {
 			}).withTabsBefore(CRYSTAL_NEXUS_BUILDING_BLOCKS.getId()).build());
 	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CRYSTAL_NEXUS_TOOLS = REGISTRY.register("crystal_nexus_tools",
 			() -> CreativeModeTab.builder().title(Component.translatable("item_group.crystalnexus.crystal_nexus_tools")).icon(() -> new ItemStack(CrystalnexusModItems.CRYSTAL_WRENCH.get())).displayItems((parameters, tabData) -> {
+				tabData.accept(CrystalnexusModItems.IRON_HAMMER.get());
 				tabData.accept(CrystalnexusModItems.CRYSTALALLOY_HAMMER.get());
 				tabData.accept(CrystalnexusModItems.CHLOROPHYTE_HAMMER.get());
 				tabData.accept(CrystalnexusModItems.TITANIUM_HAMMER.get());
@@ -815,6 +879,7 @@ public class CrystalnexusModTabs {
 			tabData.accept(CrystalnexusModItems.COFFEE.get());
 			tabData.accept(CrystalnexusModItems.ATOMIC_COFFEE.get());
 		} else if (tabData.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+			tabData.accept(CrystalnexusModItems.IRON_HAMMER.get());
 			tabData.accept(CrystalnexusModItems.CRYSTALALLOY_HAMMER.get());
 			tabData.accept(CrystalnexusModItems.CHLOROPHYTE_HAMMER.get());
 			tabData.accept(CrystalnexusModItems.TITANIUM_HAMMER.get());

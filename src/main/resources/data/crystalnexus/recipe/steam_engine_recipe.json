@@ -11,16 +11,16 @@
       "item": "crystalnexus:iron_machine_bolt"
     },
     "b": {
-      "item": "crystalnexus:turbine"
+      "item": "crystalnexus:turbine_blade"
     },
     "c": {
-      "item": "crystalnexus:crystalized_alloy"
+      "tag": "c:plates/iron"
     },
     "d": {
       "tag": "c:plates/copper"
     },
     "e": {
-      "item": "crystalnexus:impeller_pump"
+      "item": "crystalnexus:electric_motor"
     }
   },
   "result": {

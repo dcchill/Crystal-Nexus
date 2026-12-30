@@ -61,12 +61,12 @@ public class ZeroPointMultiblockCheckProcedure {
 		BlockPos controllerPos = BlockPos.containing(x, y, z);
 		BlockState controllerState = world.getBlockState(controllerPos);
 		BlockEntity controllerEntity = world.getBlockEntity(controllerPos);
-		boolean formed = isValidStructure(world, controllerPos);
-
-		setControllerBlockstate(world, controllerPos, controllerState, formed ? 2 : 1);
-		if (!formed) {
-			return;
-		}
+        if (!(controllerEntity instanceof net.crystalnexus.block.entity.ZeroPointBlockEntity machine)) return;
+        if (!machine.isLegacy()) { machine.tickContainment(); return; }
+        boolean formed = isValidLegacyStructure(world, controllerPos);
+        boolean active = formed && machine.isCommissioned();
+        setControllerBlockstate(world, controllerPos, controllerState, active ? 2 : 1);
+        if (!active) return;
 
 		if (world instanceof ServerLevel level) {
 			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x + 0.5, y + 0.5, z + 0.5, 5, 3, 0, 3, 0.2);
@@ -76,7 +76,19 @@ public class ZeroPointMultiblockCheckProcedure {
 		pushEnergy(world, controllerPos);
 	}
 
-	private static boolean isValidStructure(LevelAccessor world, BlockPos controllerPos) {
+	public static boolean isValidStructure(LevelAccessor world, BlockPos controllerPos) {
+        if (world.getBlockEntity(controllerPos) instanceof net.crystalnexus.block.entity.ZeroPointBlockEntity machine && machine.isLegacy())
+            return isValidLegacyStructure(world, controllerPos);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (var entry : net.crystalnexus.multiblock.ZeroPointLayout.blocks()) {
+            cursor.setWithOffset(controllerPos, entry.offset());
+            if (world instanceof Level level && !level.hasChunkAt(cursor)) return false;
+            if (!world.getBlockState(cursor).is(entry.state().getBlock())) return false;
+        }
+        return true;
+    }
+
+    public static boolean isValidLegacyStructure(LevelAccessor world, BlockPos controllerPos) {
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		Block carbonBlock = CrystalnexusModBlocks.CARBON_BLOCK.get();
 		Block carbonGlass = CrystalnexusModBlocks.CARBON_GLASS.get();
@@ -91,14 +103,15 @@ public class ZeroPointMultiblockCheckProcedure {
 	private static boolean matches(LevelAccessor world, BlockPos origin, BlockPos.MutableBlockPos cursor, int[][] offsets, Block expected) {
 		for (int[] offset : offsets) {
 			cursor.set(origin.getX() + offset[0], origin.getY() + offset[1], origin.getZ() + offset[2]);
-			if (world.getBlockState(cursor).getBlock() != expected) {
+            if (world instanceof Level level && !level.hasChunkAt(cursor)) return false;
+            if (world.getBlockState(cursor).getBlock() != expected) {
 				return false;
 			}
 		}
 		return true;
 	}
 
-	private static void setControllerBlockstate(LevelAccessor world, BlockPos pos, BlockState state, int value) {
+	public static void setControllerBlockstate(LevelAccessor world, BlockPos pos, BlockState state, int value) {
 		if (!(state.getBlock().getStateDefinition().getProperty("blockstate") instanceof IntegerProperty integerProp)) {
 			return;
 		}

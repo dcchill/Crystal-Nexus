@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ara",
+    "cfl",
+    "aga"
+  ],
+  "key": {
+    "a": {
+      "item": "crystalnexus:azurine_sheet"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "c": {
+      "item": "crystalnexus:carbon_chip"
+    },
+    "f": {
+      "item": "crystalnexus:azurine_machine_frame"
+    },
+    "l": {
+      "item": "crystalnexus:link_card"
+    },
+    "g": {
+      "item": "crystalnexus:geotechnical_research_report"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:factory_monitor",
+    "count": 1
+  }
+}

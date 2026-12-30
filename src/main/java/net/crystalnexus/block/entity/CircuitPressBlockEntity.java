@@ -6,7 +6,7 @@ import net.crystalnexus.util.MachineSync;
 import net.crystalnexus.config.CrystalnexusConfig;
 import net.crystalnexus.init.CrystalnexusModBlocks;
 import net.crystalnexus.processing.MachineTier;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.crystalnexus.init.CrystalnexusModFluids;
 
@@ -42,7 +42,8 @@ public class CircuitPressBlockEntity extends RandomizableContainerBlockEntity im
     public final MachineSync machineSync = new MachineSync(this);
 	public static final int TANK_CAPACITY = 4000;
 	private NonNullList<ItemStack> stacks = NonNullList.withSize(9, ItemStack.EMPTY);
-	private final FluidTank nitrogenTank = new FluidTank(TANK_CAPACITY, stack -> net.crystalnexus.util.FluidIngredientHelper.matches(stack, CrystalnexusModFluids.NITROGEN.get())) {
+	private final FluidTank nitrogenTank = new FluidTank(TANK_CAPACITY, stack -> net.crystalnexus.util.FluidIngredientHelper.matches(stack, CrystalnexusModFluids.NITROGEN.get())
+        || net.crystalnexus.util.FluidIngredientHelper.matches(stack, CrystalnexusModFluids.TEMPORAL_ESSENCE.get())) {
 		@Override protected void onContentsChanged() {
 			machineSync.changed();
 		}
@@ -166,27 +167,9 @@ public class CircuitPressBlockEntity extends RandomizableContainerBlockEntity im
 		return true;
 	}
 
-	private final EnergyStorage energyStorage = new EnergyStorage(MachineTier.from(getBlockState()).minimumCapacity(CrystalnexusConfig.MACHINES.CIRCUIT_PRESS.capacity(), getBlockState().is(CrystalnexusModBlocks.TITANIUM_CARBIDE_CIRCUIT_PRESS.get()) ? 2048 * 8 : 2048), CrystalnexusConfig.MACHINES.CIRCUIT_PRESS.maxReceive(), CrystalnexusConfig.MACHINES.CIRCUIT_PRESS.maxExtract(), 0) {
-		@Override
-		public int receiveEnergy(int maxReceive, boolean simulate) {
-			int retval = super.receiveEnergy(maxReceive, simulate);
-			if (!simulate && retval > 0) {
-				machineSync.dataChanged();
-			}
-			return retval;
-		}
+	private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this, MachineTier.from(getBlockState()).minimumCapacity(CrystalnexusConfig.MACHINES.CIRCUIT_PRESS.capacity(), getBlockState().is(CrystalnexusModBlocks.TITANIUM_CARBIDE_CIRCUIT_PRESS.get()) ? 2048 * 8 : 2048), CrystalnexusConfig.MACHINES.CIRCUIT_PRESS.maxReceive(), CrystalnexusConfig.MACHINES.CIRCUIT_PRESS.maxExtract(), machineSync::dataChanged);
 
-		@Override
-		public int extractEnergy(int maxExtract, boolean simulate) {
-			int retval = super.extractEnergy(maxExtract, simulate);
-			if (!simulate && retval > 0) {
-				machineSync.dataChanged();
-			}
-			return retval;
-		}
-	};
-
-	public EnergyStorage getEnergyStorage() {
+	public ProcessEnergyStorage getEnergyStorage() {
 		return energyStorage;
 	}
 

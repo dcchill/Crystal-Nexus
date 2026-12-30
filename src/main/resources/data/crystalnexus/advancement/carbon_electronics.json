@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:first_circuit",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:carbon_chip"
+    },
+    "title": {
+      "text": "Carbon Control"
+    },
+    "description": {
+      "text": "Manufacture a carbon circuit and package it with energized silicon."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "manufactured": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:carbon_chip"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

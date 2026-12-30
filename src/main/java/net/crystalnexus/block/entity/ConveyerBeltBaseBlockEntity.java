@@ -249,7 +249,18 @@ boolean processProcessingModules() {
                 dataChanged = true;
             }
         }
-        if (recipe == null) continue;
+        if (recipe != null && !recipe.matches(stack)) {
+            ItemStack cleanInput = stack.copy();
+            clearProcessingData(cleanInput);
+            if (!recipe.matches(cleanInput)) recipe = null;
+        }
+        if (recipe == null) {
+            if (!recipeId.isEmpty()) {
+                clearProcessingData(stack);
+                setChanged();
+            }
+            continue;
+        }
 
         int stepIndex = data.getInt("CrystalNexusProcessingStep");
         if (stepIndex < 0 || stepIndex >= recipe.steps().size()) continue;
@@ -257,8 +268,9 @@ boolean processProcessingModules() {
         if (operation != step.operation()) continue;
         hasWork = true;
         changed = true;
-        if (stepIndex == recipe.steps().size() - 1
-                && stack.getCount() > recipe.getResultItem(level.registryAccess()).getMaxStackSize()) continue;
+        ItemStack recipeOutput = recipe.getResultItem(level.registryAccess());
+        if (recipeOutput.isEmpty()) continue;
+        int outputLimit = recipeOutput.getMaxStackSize() / recipeOutput.getCount();
         if (!data.getBoolean("CrystalNexusProcessingActive")) data.putBoolean("CrystalNexusProcessingActive", true);
         final String durationKey = "CrystalNexusProcessingDuration";
         if (!data.contains(durationKey)) {
@@ -277,6 +289,8 @@ boolean processProcessingModules() {
         int count = data.contains("CrystalNexusProcessingCount")
             ? Math.clamp(data.getInt("CrystalNexusProcessingCount"), 1, stack.getCount())
             : !step.ingredient().isEmpty() && module.material().getMaxStackSize() == 1 ? 1 : Math.min(stack.getCount(), module.batchLimit(step));
+        count = Math.min(count, outputLimit);
+        if (count <= 0) continue;
         boolean partialBatch = count < stack.getCount();
         // Consecutive identical modules must hand off before starting the next step.
         boolean handoff = partialBatch || stepIndex + 1 < recipe.steps().size()
@@ -306,7 +320,7 @@ boolean processProcessingModules() {
         data.remove("CrystalNexusProcessingCount");
         ItemStack processed;
         if (++stepIndex == recipe.steps().size()) {
-            processed = recipe.getResultItem(level.registryAccess()).copyWithCount(count);
+            processed = recipeOutput.copyWithCount(count * recipeOutput.getCount());
         } else {
             data.putInt("CrystalNexusProcessingStep", stepIndex);
             data.putInt("CrystalNexusProcessingTime", 0);

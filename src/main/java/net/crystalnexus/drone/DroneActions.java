@@ -96,6 +96,10 @@ public final class DroneActions {
             case SET_TRANSFER_AMOUNT, SET_FLUID_AMOUNT -> { memory().putInt("amount", amount(p)); yield 0; }
             case EXTRACT_ITEMS, RETRIEVE_REQUESTED_ITEMS -> work.transferItems(p, true);
             case INSERT_ITEMS -> work.transferItems(p, false);
+            case MACHINE_NEEDS_SERVICE -> work.inspectMaintenance(p);
+            case SERVICE_MACHINE -> work.serviceMachine(p);
+            case FLUID_FLOW -> work.inspectFluidFlow(p);
+            case SET_PUMP_RATE -> work.setPumpRate(p);
             case COLLECT_DROPPED_ITEMS, COLLECT_DROPS -> work.collect(p);
             case DROP_ITEMS -> work.drop(p);
             case FIND_INVENTORY -> work.scan(p, "item");

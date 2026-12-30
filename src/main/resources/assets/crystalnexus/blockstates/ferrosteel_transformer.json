@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "crystalnexus:block/ferrosteel_transformer"
+    },
+    "facing=east": {
+      "model": "crystalnexus:block/ferrosteel_transformer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "crystalnexus:block/ferrosteel_transformer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "crystalnexus:block/ferrosteel_transformer",
+      "y": 270
+    }
+  }
+}

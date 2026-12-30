@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
+    "crystalnexus:iron_dust",
+    "crystalnexus:copper_dust",
+    "crystalnexus:gold_dust",
     "crystalnexus:blutonium_dust",
     "crystalnexus:chlorophyte_dust",
     "crystalnexus:obsidian_dust",

@@ -1,0 +1,29 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "centrifuge",
+  "inputs": [
+    {
+      "fluid": "crystalnexus:ore_tailings",
+      "amount": 1000,
+      "material": "c:copper"
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 900
+    }
+  ],
+  "item_outputs": [
+    {
+      "id": "crystalnexus:copper_dust",
+      "count": 1
+    },
+    {
+      "id": "minecraft:gold_nugget",
+      "count": 2
+    }
+  ],
+  "duration": 80,
+  "energy_cost": 8192
+}

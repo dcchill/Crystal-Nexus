@@ -23,7 +23,7 @@ public class MultiblockGuiPage5Screen extends AbstractContainerScreen<Multiblock
 	private final int x, y, z;
 	private final Player entity;
 	private boolean menuStateUpdateActive = false;
-	private final MultiblockStructurePreview structurePreview = new MultiblockStructurePreview("zero_point");
+	private final MultiblockStructurePreview structurePreview = new MultiblockStructurePreview("zero_point_v2");
 	ImageButton imagebutton_tab_dark;
 	ImageButton imagebutton_tab_dark1;
 	ImageButton imagebutton_tab_dark2;
@@ -108,16 +108,16 @@ public class MultiblockGuiPage5Screen extends AbstractContainerScreen<Multiblock
 
 	@Override
 	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_blutonium_reactor"), 141, 7, -3407668, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_uses_water_and_blutonium_ingots"), 141, 25, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_can_smelt_four_stacks_at_once"), 141, 52, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_any_side_in_the_middle_row_of_bl"), 141, 70, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_automatically_combines_nuggets"), 141, 88, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_into_ingots"), 141, 106, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_52x_carbon_machine_frames"), 141, 97, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_1_x_zero_point"), 141, 115, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_diameter_of_25_blocks"), 141, 124, -12829636, false);
-		guiGraphics.drawString(this.font, Component.translatable("gui.crystalnexus.multiblock_gui_page_5.label_massive_multiblock"), 141, 43, -12829636, false);
+        int color = 0xFF3D5368;
+        guiGraphics.drawString(font, "Zero Point", 141, 7, 0xFF25A9CC, false);
+        guiGraphics.drawString(font, "49 x 49 x 49 containment", 141, 23, color, false);
+        guiGraphics.drawString(font, net.crystalnexus.multiblock.ZeroPointLayout.blocks().size() + " structural blocks", 141, 36, color, false);
+        guiGraphics.drawString(font, "4 Stellar Stabilizer Assemblies", 141, 49, color, false);
+        guiGraphics.drawString(font, "1 fresh Zero Star", 141, 62, color, false);
+        guiGraphics.drawString(font, "Startup: 4 billion FE", 141, 75, color, false);
+        guiGraphics.drawString(font, "4 energy outputs / 2 inputs", 141, 88, color, false);
+        guiGraphics.drawString(font, "16,384,000 FE/t total", 141, 101, color, false);
+        guiGraphics.drawString(font, "See JEI for materials and layers.", 141, 123, color, false);
 	}
 
 	@Override

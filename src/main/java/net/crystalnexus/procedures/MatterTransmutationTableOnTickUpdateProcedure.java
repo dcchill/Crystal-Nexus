@@ -1,252 +1,170 @@
 package net.crystalnexus.procedures;
 
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.common.extensions.ILevelExtension;
+import net.crystalnexus.block.entity.MatterTransmutationTableBlockEntity;
+import net.crystalnexus.jei_recipes.MatterTransmutationRecipe;
+import net.crystalnexus.recipe.GravitationalArrayCostSchedule;
+import net.crystalnexus.util.MachineUpgradeHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.Direction;
-import net.minecraft.core.BlockPos;
-
-import net.crystalnexus.jei_recipes.MatterTransmutationRecipe;
-import net.crystalnexus.config.CrystalnexusConfig;
-
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
-public class MatterTransmutationTableOnTickUpdateProcedure {
+public final class MatterTransmutationTableOnTickUpdateProcedure {
+    private static final int INPUTS = MatterTransmutationRecipe.SLOTS;
+    private static final int OUTPUT = INPUTS;
 
-	public static String execute(LevelAccessor world, double x, double y, double z) {
-        BlockEntity machine = world.getBlockEntity(BlockPos.containing(x, y, z));
-        int steps = net.crystalnexus.util.MachineUpgradeHelper.parallelCraftCount(net.crystalnexus.util.MachineUpgradeHelper.upgrades(machine, 9, 10));
-		String result = "";
-        // ponytail: serialized work steps; separate lanes if simultaneous recipe selection is needed.
-        for (int step = 0; step < steps; step++) result = executeSingle(world, x, y, z);
-		return result;
+    public static String execute(LevelAccessor world, double x, double y, double z) {
+        BlockPos pos = BlockPos.containing(x, y, z);
+        if (!(world instanceof ServerLevel level) || !(level.getBlockEntity(pos) instanceof MatterTransmutationTableBlockEntity machine)) return "";
+        var upgrades = MachineUpgradeHelper.upgrades(machine, 9, 10);
+        CompoundTag data = machine.getPersistentData();
+        CompoundTag previous = data.copy();
+        for (int step = 0; step < MachineUpgradeHelper.parallelCraftCount(upgrades); step++) process(level, machine, upgrades, data);
+        if (!previous.equals(data)) machine.machineSync.dataChanged();
+        return "FE: " + machine.getEnergyStorage().getEnergyStored();
     }
 
-    private static String executeSingle(LevelAccessor world, double x, double y, double z) {
-		BlockPos pos = BlockPos.containing(x, y, z);
+    private static void process(ServerLevel level, MatterTransmutationTableBlockEntity machine, List<ItemStack> upgrades, CompoundTag data) {
+        if (net.crystalnexus.util.MachineMaintenance.due(machine)) { status(data, "Maintenance required"); return; }
+        var selected = findRecipe(level, machine, data.getString("transmuteRecipe"));
+        if (selected == null) {
+            reset(data);
+            status(data, "Waiting for ring ingredients");
+            return;
+        }
+        MatterTransmutationRecipe recipe = selected.value();
+        int base = recipe.duration();
+        int duration = (int) Math.ceil(MachineUpgradeHelper.cookTime(upgrades,
+            MachineUpgradeHelper.processingTime(upgrades, base, base * .75, base * .5)));
+        int cost = MachineUpgradeHelper.energyCost(upgrades, recipe.energyCost());
+        String recipeId = selected.id().toString();
+        if (!recipeId.equals(data.getString("transmuteRecipe")) || data.getInt("transmuteCost") != cost
+                || data.getDouble("maxProgress") != duration) {
+            reset(data);
+            data.putString("transmuteRecipe", recipeId);
+            data.putInt("transmuteCost", cost);
+            data.putDouble("maxProgress", duration);
+        }
+        ItemStack result = recipe.getResultItem(level.registryAccess());
+        ItemStack output = machine.getItem(OUTPUT);
+        if (!output.isEmpty() && !ItemStack.isSameItemSameComponents(output, result)
+                || output.getCount() + result.getCount() > result.getMaxStackSize()) {
+            status(data, "Output full");
+            return;
+        }
+        int progress = Math.clamp((int) data.getDouble("progress"), 0, duration - 1);
+        int paid = Math.clamp(data.getInt("transmutePaid"), 0, cost);
+        int next = (int) GravitationalArrayCostSchedule.cumulative(cost, progress + 1, duration);
+        int payment = Math.min(Math.max(0, next - paid), machine.getEnergyStorage().getEnergyStored());
+        if (machine.getEnergyStorage().consume(payment)) paid += payment;
+        data.putInt("transmutePaid", paid);
+        if (paid < next) {
+            status(data, "Waiting for FE");
+            return;
+        }
+        progress++;
+        if (progress >= duration) {
+            for (int slot = 0; slot < INPUTS; slot++) {
+                int count = recipe.getInputCount(slot);
+                if (count > 0) machine.removeItem(slot, count);
+            }
+            machine.setItem(OUTPUT, result.copyWithCount(output.getCount() + result.getCount()));
+            data.putDouble("progress", 0);
+            data.putInt("transmutePaid", 0);
+            status(data, "Batch complete");
+        } else {
+            data.putDouble("progress", progress);
+            status(data, "Transmuting");
+        }
+    }
 
-		var upgrades = net.crystalnexus.util.MachineUpgradeHelper.upgrades(world.getBlockEntity(pos), 9, 10);
-        int baseTime = CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_PROCESS.ticksPerCraft();
-        final int cookTime = (int) Math.ceil(net.crystalnexus.util.MachineUpgradeHelper.cookTime(upgrades,
-            net.crystalnexus.util.MachineUpgradeHelper.processingTime(upgrades, baseTime, baseTime * .75, baseTime * .5)));
-		final int energyCost = net.crystalnexus.util.MachineUpgradeHelper.energyCost(upgrades, CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_PROCESS.energyPerCraft());
-		final int inputSlots = 8;
-		final int outputSlot = 8;
+    private static RecipeHolder<MatterTransmutationRecipe> findRecipe(ServerLevel level, MatterTransmutationTableBlockEntity machine, String active) {
+        var recipes = level.getRecipeManager().getAllRecipesFor(MatterTransmutationRecipe.Type.INSTANCE).stream()
+            .filter(holder -> holder.value().isEnabledByConfig())
+            .sorted(Comparator.<RecipeHolder<MatterTransmutationRecipe>, Boolean>comparing(holder -> !holder.id().toString().equals(active))
+                .thenComparing(holder -> holder.id().toString())).toList();
+        for (var holder : recipes) if (matches(machine, holder.value())) return holder;
+        for (var holder : recipes) if (arrangePooledInputs(machine, holder.value())) return holder;
+        return null;
+    }
 
-		setBlockNBT(world, pos, "maxProgress", cookTime);
+    private static boolean matches(MatterTransmutationTableBlockEntity machine, MatterTransmutationRecipe recipe) {
+        if (recipe.getIngredients().size() != INPUTS || java.util.stream.IntStream.range(0, INPUTS).noneMatch(slot -> recipe.getInputCount(slot) > 0)) return false;
+        for (int slot = 0; slot < INPUTS; slot++) {
+            ItemStack stack = machine.getItem(slot);
+            if (recipe.emptySlot(slot)) {
+                if (!stack.isEmpty()) return false;
+            } else if (!recipe.getIngredients().get(slot).test(stack) || stack.getCount() < recipe.getInputCount(slot)) return false;
+        }
+        return true;
+    }
 
-		
-		MatterTransmutationRecipe recipe = findMatchingRecipe(world, pos, inputSlots);
-		if (recipe == null) {
-			setBlockNBT(world, pos, "progress", 0);
-			return new java.text.DecimalFormat("FE: ##.##").format(getEnergyStored(world, pos, null));
-		}
+    /** AE2 and other processing patterns may pool identical items. Only commit complete batches. */
+    private static boolean arrangePooledInputs(MatterTransmutationTableBlockEntity machine, MatterTransmutationRecipe recipe) {
+        if (recipe.getIngredients().size() != INPUTS) return false;
+        List<ItemStack> remaining = new ArrayList<>(INPUTS);
+        for (int slot = 0; slot < INPUTS; slot++) remaining.add(machine.getItem(slot).copy());
+        int total = remaining.stream().mapToInt(ItemStack::getCount).sum();
+        int batchSize = java.util.stream.IntStream.range(0, INPUTS).map(recipe::getInputCount).sum();
+        if (batchSize <= 0 || total == 0 || total % batchSize != 0) return false;
+        List<ItemStack> arranged = arrange(recipe, remaining, new ArrayList<>(INPUTS), 0, total / batchSize);
+        if (arranged == null) return false;
+        for (int slot = 0; slot < INPUTS; slot++) machine.setItem(slot, arranged.get(slot));
+        return true;
+    }
 
-		if (getEnergyStored(world, pos, null) < energyCost) {
-			return new java.text.DecimalFormat("FE: ##.##").format(getEnergyStored(world, pos, null));
-		}
+    private static List<ItemStack> arrange(MatterTransmutationRecipe recipe, List<ItemStack> remaining,
+                                           List<ItemStack> arranged, int target, int batches) {
+        if (target == INPUTS) return remaining.stream().allMatch(ItemStack::isEmpty) ? List.copyOf(arranged) : null;
+        if (recipe.emptySlot(target)) {
+            arranged.add(ItemStack.EMPTY);
+            List<ItemStack> result = arrange(recipe, remaining, arranged, target + 1, batches);
+            arranged.removeLast();
+            return result;
+        }
+        int required = recipe.getInputCount(target) * batches;
+        List<ItemStack> tried = new ArrayList<>();
+        for (ItemStack choice : remaining) {
+            if (choice.isEmpty() || !recipe.getIngredients().get(target).test(choice) || required > choice.getMaxStackSize()
+                    || tried.stream().anyMatch(other -> ItemStack.isSameItemSameComponents(other, choice))) continue;
+            tried.add(choice);
+            List<ItemStack> next = remaining.stream().map(ItemStack::copy).toList();
+            int needed = required;
+            for (ItemStack stack : next) {
+                if (!ItemStack.isSameItemSameComponents(choice, stack)) continue;
+                int taken = Math.min(needed, stack.getCount());
+                stack.shrink(taken);
+                needed -= taken;
+            }
+            if (needed != 0) continue;
+            arranged.add(choice.copyWithCount(required));
+            List<ItemStack> result = arrange(recipe, next, arranged, target + 1, batches);
+            arranged.removeLast();
+            if (result != null) return result;
+        }
+        return null;
+    }
 
-		ItemStack result = recipe.getResultItem(null);
-		if (result.isEmpty() || result.getItem() == Blocks.AIR.asItem()) {
-			setBlockNBT(world, pos, "progress", 0);
-			return new java.text.DecimalFormat("FE: ##.##").format(getEnergyStored(world, pos, null));
-		}
+    private static void reset(CompoundTag data) {
+        data.remove("transmuteRecipe");
+        data.putInt("transmuteCost", 0);
+        data.putInt("transmutePaid", 0);
+        data.putDouble("progress", 0);
+        data.putDouble("maxProgress", 1);
+    }
+    private static void status(CompoundTag data, String text) { data.putString("transmuteStatus", text); }
 
-		if (!canOutputAccept(world, pos, outputSlot, result)) {
-			return new java.text.DecimalFormat("FE: ##.##").format(getEnergyStored(world, pos, null));
-		}
-
-		double progress = getBlockNBTNumber(world, pos, "progress");
-		if (progress < 0) progress = 0;
-
-		if (progress < cookTime) {
-			setBlockNBT(world, pos, "progress", progress + 1);
-
-			if (world instanceof ServerLevel level)
-				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x + 0.5, y + 0.5, z + 0.5, 1, 0.25, 0, 0.25, 0);
-
-			return new java.text.DecimalFormat("FE: ##.##").format(getEnergyStored(world, pos, null));
-		}
-
-		addToOutput(world, pos, outputSlot, result);
-		consumeInputs(world, pos, recipe, inputSlots);
-		extractEnergy(world, pos, energyCost);
-		setBlockNBT(world, pos, "progress", 0);
-
-		return new java.text.DecimalFormat("FE: ##.##").format(getEnergyStored(world, pos, null));
-	}
-
-
-	private static MatterTransmutationRecipe findMatchingRecipe(LevelAccessor world, BlockPos pos, int inputSlots) {
-		if (!(world instanceof Level lvl)) return null;
-
-		List<MatterTransmutationRecipe> recipes =
-			lvl.getRecipeManager()
-				.getAllRecipesFor(MatterTransmutationRecipe.Type.INSTANCE)
-				.stream()
-				.map(RecipeHolder::value)
-				.collect(Collectors.toList());
-
-		for (MatterTransmutationRecipe recipe : recipes) {
-			if (recipe.isEnabledByConfig() && recipeMatchesWithCounts(world, pos, recipe, inputSlots)) {
-				return recipe;
-			}
-		}
-		// AE2 processing patterns pool identical ingredients instead of retaining ring positions.
-		for (MatterTransmutationRecipe recipe : recipes)
-			if (recipe.isEnabledByConfig() && arrangePooledInputs(lvl, pos, recipe, inputSlots)) return recipe;
-		return null;
-	}
-
-	private static boolean arrangePooledInputs(Level level, BlockPos pos, MatterTransmutationRecipe recipe, int slots) {
-		if (recipe.getIngredients().size() != slots
-				|| !(level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) instanceof IItemHandlerModifiable inventory)) return false;
-		var remaining = new java.util.ArrayList<ItemStack>();
-		var arranged = new java.util.ArrayList<ItemStack>();
-		for (int i = 0; i < slots; i++) remaining.add(inventory.getStackInSlot(i).copy());
-		int total = remaining.stream().mapToInt(ItemStack::getCount).sum();
-		int batchSize = java.util.stream.IntStream.range(0, slots).map(recipe::getInputCount).sum();
-		if (total == 0 || total % batchSize != 0) return false;
-		int batches = total / batchSize;
-		for (int target = 0; target < slots; target++) {
-			Ingredient ingredient = recipe.getIngredients().get(target);
-			ItemStack chosen = remaining.stream().filter(stack -> !stack.isEmpty()
-				&& ingredient.test(stack)).findFirst().orElse(ItemStack.EMPTY);
-			int needed = recipe.getInputCount(target) * batches;
-			if (chosen.isEmpty() || needed > chosen.getMaxStackSize()) return false;
-			ItemStack result = chosen.copyWithCount(needed);
-			for (ItemStack source : remaining) {
-				if (!ItemStack.isSameItemSameComponents(source, result)) continue;
-				int taken = Math.min(needed, source.getCount());
-				source.shrink(taken);
-				needed -= taken;
-			}
-			if (needed != 0) return false;
-			arranged.add(result);
-		}
-		// Commit only after every input has been accounted for; failed matches leave inventory intact.
-		if (remaining.stream().anyMatch(stack -> !stack.isEmpty())) return false;
-		for (int i = 0; i < slots; i++) inventory.setStackInSlot(i, arranged.get(i));
-		return true;
-	}
-
-	private static boolean recipeMatchesWithCounts(LevelAccessor world, BlockPos pos, MatterTransmutationRecipe recipe, int inputSlots) {
-		NonNullList<Ingredient> ings = recipe.getIngredients();
-		if (ings == null || ings.size() < inputSlots) return false;
-
-		for (int i = 0; i < inputSlots; i++) {
-			Ingredient ing = ings.get(i);
-			ItemStack inSlot = itemFromBlockInventory(world, pos, i);
-
-			if (!ing.test(inSlot.copy())) return false;
-
-			int required = recipe.getInputCount(i);
-			if (inSlot.getCount() < required) return false;
-		}
-		return true;
-	}
-
-
-	private static boolean canOutputAccept(LevelAccessor world, BlockPos pos, int outSlot, ItemStack toAdd) {
-		ItemStack out = itemFromBlockInventory(world, pos, outSlot);
-
-		if (out.isEmpty() || out.getItem() == Blocks.AIR.asItem()) {
-			return toAdd.getCount() <= toAdd.getMaxStackSize();
-		}
-
-		if (!ItemStack.isSameItemSameComponents(out, toAdd)) return false;
-
-		return out.getCount() + toAdd.getCount() <= out.getMaxStackSize();
-	}
-
-	private static void addToOutput(LevelAccessor world, BlockPos pos, int outSlot, ItemStack toAdd) {
-		if (!(world instanceof ILevelExtension ext)) return;
-		if (!(ext.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) instanceof IItemHandlerModifiable inv)) return;
-
-		ItemStack out = inv.getStackInSlot(outSlot).copy();
-		if (out.isEmpty() || out.getItem() == Blocks.AIR.asItem()) {
-			ItemStack set = toAdd.copy();
-			inv.setStackInSlot(outSlot, set);
-			return;
-		}
-
-		out.grow(toAdd.getCount());
-		inv.setStackInSlot(outSlot, out);
-	}
-
-
-	private static void consumeInputs(LevelAccessor world, BlockPos pos, MatterTransmutationRecipe recipe, int inputSlots) {
-		if (!(world instanceof ILevelExtension ext)) return;
-		if (!(ext.getCapability(Capabilities.ItemHandler.BLOCK, pos, null) instanceof IItemHandlerModifiable inv)) return;
-
-		for (int i = 0; i < inputSlots; i++) {
-			int required = recipe.getInputCount(i);
-			if (required <= 0) required = 1;
-
-			ItemStack stk = inv.getStackInSlot(i).copy();
-			stk.shrink(required);
-			inv.setStackInSlot(i, stk);
-		}
-	}
-
-
-	private static void extractEnergy(LevelAccessor world, BlockPos pos, int amount) {
-		if (world instanceof ILevelExtension ext) {
-			IEnergyStorage storage = ext.getCapability(Capabilities.EnergyStorage.BLOCK, pos, null);
-			if (storage != null) storage.extractEnergy(amount, false);
-		}
-	}
-
-	private static void setBlockNBT(LevelAccessor world, BlockPos pos, String tag, double value) {
-		if (world.isClientSide()) return;
-
-		BlockEntity be = world.getBlockEntity(pos);
-		if (be == null) return;
-
-		BlockState bs = world.getBlockState(pos);
-		be.getPersistentData().putDouble(tag, value);
-		if (world instanceof Level level)
-			level.sendBlockUpdated(pos, bs, bs, 3);
-	}
-
-
-	private static ItemStack itemFromBlockInventory(LevelAccessor world, BlockPos pos, int slot) {
-		if (world instanceof ILevelExtension ext) {
-			IItemHandler itemHandler = ext.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
-			if (itemHandler != null)
-				return itemHandler.getStackInSlot(slot);
-		}
-		return ItemStack.EMPTY;
-	}
-
-	public static int getEnergyStored(LevelAccessor level, BlockPos pos, Direction direction) {
-		if (level instanceof ILevelExtension levelExtension) {
-			IEnergyStorage energyStorage = levelExtension.getCapability(Capabilities.EnergyStorage.BLOCK, pos, direction);
-			if (energyStorage != null)
-				return energyStorage.getEnergyStored();
-		}
-		return 0;
-	}
-
-	private static double getBlockNBTNumber(LevelAccessor world, BlockPos pos, String tag) {
-		BlockEntity blockEntity = world.getBlockEntity(pos);
-		if (blockEntity != null)
-			return blockEntity.getPersistentData().getDouble(tag);
-		return -1;
-	}
+    public static int getEnergyStored(LevelAccessor level, BlockPos pos, Direction direction) {
+        if (!(level instanceof net.neoforged.neoforge.common.extensions.ILevelExtension extension)) return 0;
+        var storage = extension.getCapability(Capabilities.EnergyStorage.BLOCK, pos, direction);
+        return storage == null ? 0 : storage.getEnergyStored();
+    }
 }

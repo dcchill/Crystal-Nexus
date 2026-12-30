@@ -1,0 +1,49 @@
+{
+  "type": "crystalnexus:matter_transmutation",
+  "ingredients": [
+    {
+      "type": "neoforge:components",
+      "items": "crystalnexus:blue_star",
+      "components": {
+        "minecraft:damage": 0
+      }
+    },
+    {
+      "item": "crystalnexus:precision_circuit_board"
+    },
+    {
+      "item": "crystalnexus:neutronic_redstone"
+    },
+    {
+      "item": "crystalnexus:dark_matter"
+    },
+    {
+      "item": "crystalnexus:induction_coil"
+    },
+    {
+      "item": "crystalnexus:obsidrax_sheet"
+    },
+    {
+      "item": "crystalnexus:precision_circuit_board"
+    },
+    {
+      "item": "crystalnexus:ferrosteel_electric_motor"
+    }
+  ],
+  "integers": [
+    1,
+    2,
+    4,
+    1,
+    1,
+    4,
+    2,
+    1
+  ],
+  "energy_cost": 128000000,
+  "duration": 800,
+  "output": {
+    "id": "crystalnexus:stellar_stabilizer",
+    "count": 1
+  }
+}

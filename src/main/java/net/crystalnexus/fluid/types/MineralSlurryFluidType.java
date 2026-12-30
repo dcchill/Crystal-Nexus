@@ -26,7 +26,7 @@ public final class MineralSlurryFluidType extends FluidType {
             .orElseGet(() -> Component.literal("Mineral Slurry"));
     }
 
-    private static String displayName(ResourceLocation material) {
+    static String displayName(ResourceLocation material) {
         String[] words = material.getPath().replace('/', '_').split("_");
         StringBuilder name = new StringBuilder();
         for (String word : words) if (!word.isEmpty()) {

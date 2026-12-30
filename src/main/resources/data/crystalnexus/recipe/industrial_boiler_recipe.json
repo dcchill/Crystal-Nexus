@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "php",
+    "bfb",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/azurine"
+    },
+    "h": {
+      "item": "crystalnexus:azurine_heating_coil"
+    },
+    "b": {
+      "item": "crystalnexus:steam_chamber"
+    },
+    "f": {
+      "item": "crystalnexus:azurine_machine_frame"
+    },
+    "c": {
+      "item": "crystalnexus:azurine_impeller_pump"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:industrial_boiler",
+    "count": 1
+  }
+}

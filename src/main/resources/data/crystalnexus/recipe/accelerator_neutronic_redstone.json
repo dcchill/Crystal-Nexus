@@ -1,0 +1,27 @@
+{
+  "type": "crystalnexus:accelerator_jei",
+  "ingredients": [
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ],
+  "output": {
+    "id": "crystalnexus:neutronic_redstone",
+    "count": 2
+  },
+  "beam": {
+    "mode": "irradiation",
+    "base_ticks": 640,
+    "energy_per_tick": 8192,
+    "min_magnets": 3,
+    "ring_required": true,
+    "coolant": 500,
+    "reagent": {
+      "fluid": "crystalnexus:neutron_flux",
+      "amount": 350
+    }
+  }
+}

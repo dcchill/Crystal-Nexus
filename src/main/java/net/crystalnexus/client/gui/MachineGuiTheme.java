@@ -124,7 +124,13 @@ public final class MachineGuiTheme {
         }
         var font = Minecraft.getInstance().font;
         var actualTitle = level != null && pos != null ? level.getBlockState(pos).getBlock().getName() : title;
-        g.drawString(font, font.plainSubstrByWidth(actualTitle.getString(), w - 16), x + 8, y - 37, 0xF3FAFF, false);
+        var machine = level == null || pos == null ? null : level.getBlockEntity(pos);
+        String condition = net.crystalnexus.util.MachineMaintenance.supports(machine)
+            ? net.crystalnexus.util.MachineMaintenance.due(machine) ? "Service!" : "Cond " + net.crystalnexus.util.MachineMaintenance.condition(machine) + "%" : "";
+        int conditionWidth = condition.isEmpty() ? 0 : font.width(condition) + 8;
+        g.drawString(font, font.plainSubstrByWidth(actualTitle.getString(), Math.max(0, w - 16 - conditionWidth)), x + 8, y - 37, 0xF3FAFF, false);
+        if (!condition.isEmpty()) g.drawString(font, condition, x + w - 8 - font.width(condition), y - 37,
+            net.crystalnexus.util.MachineMaintenance.status(machine).getStyle().getColor().getValue(), false);
         g.drawString(font, "T" + (tier + 1) + " / " + MachineTier.forLevel(tier).displayName(), x + 8, y - 26, color, false);
         String motif = MOTIFS[Math.clamp(tier, 0, 8)];
         for (int i = 0; i < motif.length(); i++) if (motif.charAt(i) == '1') {

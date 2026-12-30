@@ -1,0 +1,20 @@
+{
+  "type": "crystalnexus:arc_furnace",
+  "ingredients": [
+    {
+      "item": "crystalnexus:azurine_ingot"
+    },
+    {
+      "item": "crystalnexus:precision_carbon_charge"
+    }
+  ],
+  "ingredient_counts": [
+    4,
+    1
+  ],
+  "output": {
+    "id": "crystalnexus:ferrosteel_ingot",
+    "count": 4
+  },
+  "minimum_arc_furnace_tier": 2
+}

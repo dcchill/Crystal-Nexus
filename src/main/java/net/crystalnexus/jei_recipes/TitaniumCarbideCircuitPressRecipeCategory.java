@@ -46,6 +46,9 @@ public final class TitaniumCarbideCircuitPressRecipeCategory implements IRecipeC
         recipe.fluidInput(0).ifPresent(input -> builder.addSlot(RecipeIngredientRole.INPUT, 115, 16)
             .setFluidRenderer(input.amount(), false, 16, 34)
             .addIngredient(NeoForgeTypes.FLUID_STACK, input.stack()));
-        recipe.itemOutput().ifPresent(output -> builder.addSlot(RecipeIngredientRole.OUTPUT, 79, 53).addItemStack(output));
+        recipe.itemOutput().ifPresent(output -> builder.addSlot(RecipeIngredientRole.OUTPUT, 79, 53).addItemStack(output)
+            .addTooltipCallback((slot, tooltip) -> tooltip.add(Component.literal(
+                net.crystalnexus.processing.MachineTier.TITANIUM_CARBIDE.energyCost(
+                    net.crystalnexus.procedures.CircuitPressOnTickUpdateProcedure.BASE_ENERGY) + " FE / batch · 30 ticks"))));
     }
 }

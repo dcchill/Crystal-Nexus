@@ -5,7 +5,6 @@ import net.crystalnexus.jei_recipes.DustSeperationRecipe;
 import net.crystalnexus.processing.MaterialProcessingCatalog;
 import net.crystalnexus.util.MachineUpgradeHelper;
 import net.crystalnexus.processing.MachineTier;
-import net.crystalnexus.config.CrystalnexusConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -34,6 +33,7 @@ public final class DustSeparatorOnTickUpdateProcedure {
         if (!(world instanceof Level level) || !(level.getBlockEntity(pos) instanceof DustSeparatorBlockEntity separator))
             return false;
         if (level.isClientSide()) return false;
+        if (net.crystalnexus.util.MachineMaintenance.due(separator)) { setActive(level, pos, false); return false; }
 
         var upgrade = MachineUpgradeHelper.upgrades(separator, 2, 4);
         MachineTier machineTier = MachineTier.from(level.getBlockState(pos));
@@ -50,7 +50,7 @@ public final class DustSeparatorOnTickUpdateProcedure {
             sync(level, pos, separator);
             return false;
         }
-        if (separator.getEnergyStorage().getEnergyStored() < Math.min(energyCost, CrystalnexusConfig.MACHINES.DUST_SEPARATOR.maxExtract())) {
+        if (separator.getEnergyStorage().getEnergyStored() < energyCost) {
             setActive(level, pos, false);
             sync(level, pos, separator);
             return false;
@@ -71,9 +71,9 @@ public final class DustSeparatorOnTickUpdateProcedure {
             return false;
         }
 
+        if (!separator.getEnergyStorage().consume(energyCost)) return false;
         separator.setItem(1, merged(separator.getItem(1), primary));
         separator.getItem(0).shrink(match.itemCount());
-        separator.getEnergyStorage().extractEnergy(energyCost, false);
         separator.getPersistentData().putDouble("progress", 0);
         completed = true;
         separator.getPersistentData().remove("pendingSecondary");
@@ -90,7 +90,7 @@ public final class DustSeparatorOnTickUpdateProcedure {
                 && recipe.getIngredients().getFirst().test(input) && input.getCount() >= recipe.inputCount();
             if (itemMatches) {
                 if (!machineTier.supports(recipe.minimumMachineTier())) return null;
-                ItemStack output = tieredOutput(recipe.getResultItem(level.registryAccess()), machineTier);
+                ItemStack output = recipe.getResultItem(level.registryAccess());
                 if (!output.isEmpty()) return new Match(output, recipe.inputCount());
             }
         }
@@ -104,16 +104,6 @@ public final class DustSeparatorOnTickUpdateProcedure {
             .filter(output -> !output.isEmpty())
             .map(output -> new Match(output, 1)).orElse(null);
     }
-
-    private static ItemStack tieredOutput(ItemStack output, MachineTier tier) {
-        if (!output.isEmpty() && BuiltInRegistries.ITEM.getKey(output.getItem()).getPath().endsWith("_nugget")) {
-            ItemStack adjusted = output.copy();
-            adjusted.setCount(MaterialProcessingCatalog.nuggetsPerDust(tier));
-            return adjusted;
-        }
-        return output;
-    }
-
 
     private static ItemStack merged(ItemStack current, ItemStack output) {
         ItemStack result = output.copy();

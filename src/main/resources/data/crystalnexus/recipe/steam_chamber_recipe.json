@@ -8,16 +8,16 @@
   ],
   "key": {
     "a": {
-      "item": "crystalnexus:nitrile"
+      "tag": "c:plates/iron"
     },
     "b": {
       "item": "crystalnexus:turbine_blade"
     },
     "c": {
-      "tag": "c:ingots/azurine"
+      "item": "minecraft:bucket"
     },
     "d": {
-      "item": "crystalnexus:silicon"
+      "item": "minecraft:furnace"
     },
     "e": {
       "item": "crystalnexus:iron_machine_bolt"
@@ -26,7 +26,7 @@
       "item": "crystalnexus:machine_frame"
     },
     "P": {
-      "item": "crystalnexus:impeller_pump"
+      "item": "crystalnexus:copper_fluid_pipe"
     }
   },
   "result": {

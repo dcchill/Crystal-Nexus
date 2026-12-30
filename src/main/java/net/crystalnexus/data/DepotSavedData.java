@@ -24,6 +24,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import net.crystalnexus.block.entity.DepotControllerBlockEntity;
 import net.crystalnexus.automation.DepotProgram;
+import net.crystalnexus.automation.DepotStockTarget;
 import net.crystalnexus.automation.DepotProgramRuntime;
 import net.crystalnexus.config.CrystalnexusConfig;
 import net.crystalnexus.integration.DepotStorageBridge;
@@ -54,6 +55,8 @@ public class DepotSavedData extends SavedData {
     private final Map<Integer, CraftingJob> craftingJobs = new LinkedHashMap<>();
     private final Map<Integer, ProcessingTask> processingTasks = new ConcurrentHashMap<>();
     private final Map<UUID, DepotProgram> programs = new LinkedHashMap<>();
+    public static final int MAX_STOCK_TARGETS = 64;
+    private final Map<ResourceLocation, DepotStockTarget> stockTargets = new LinkedHashMap<>();
     private int nextCraftingJobId = 1;
 
     private final Object2LongMap<ResourceLocation> counts = new Object2LongOpenHashMap<>();
@@ -222,6 +225,12 @@ public class DepotSavedData extends SavedData {
             if (program != null) data.programs.put(program.id(), program);
         }
 
+        ListTag savedTargets = tag.getList("stockTargets", Tag.TAG_COMPOUND);
+        for (int i = 0; i < savedTargets.size() && data.stockTargets.size() < MAX_STOCK_TARGETS; i++) {
+            DepotStockTarget target = DepotStockTarget.load(savedTargets.getCompound(i));
+            if (target != null) data.stockTargets.put(target.itemId(), target);
+        }
+
         return data;
     }
 
@@ -272,6 +281,9 @@ public class DepotSavedData extends SavedData {
         ListTag savedPrograms = new ListTag();
         programs.values().forEach(program -> savedPrograms.add(program.save()));
         tag.put("programs", savedPrograms);
+        ListTag savedTargets = new ListTag();
+        stockTargets.values().forEach(target -> savedTargets.add(target.save()));
+        tag.put("stockTargets", savedTargets);
 
         return tag;
     }
@@ -515,6 +527,25 @@ public class DepotSavedData extends SavedData {
 
     public List<CraftingJob> getCraftingJobs() {
         return List.copyOf(craftingJobs.values());
+    }
+
+    public List<DepotStockTarget> getStockTargets() { return List.copyOf(stockTargets.values()); }
+    public @Nullable DepotStockTarget getStockTarget(ResourceLocation item) { return stockTargets.get(item); }
+
+    public boolean putStockTarget(DepotStockTarget target) {
+        DepotStockTarget previous = stockTargets.get(target.itemId());
+        if (previous == null && stockTargets.size() >= MAX_STOCK_TARGETS) return false;
+        if (!target.equals(previous)) {
+            stockTargets.put(target.itemId(), target);
+            setDirty();
+        }
+        return true;
+    }
+
+    public boolean removeStockTarget(ResourceLocation item) {
+        if (stockTargets.remove(item) == null) return false;
+        setDirty();
+        return true;
     }
 
     public List<DepotProgram> getPrograms() { return List.copyOf(programs.values()); }

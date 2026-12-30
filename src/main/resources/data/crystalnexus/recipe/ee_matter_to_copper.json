@@ -1,17 +1,44 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "aa ",
-    "   ",
-    "  a"
-  ],
-  "key": {
-    "a": {
+  "type": "crystalnexus:matter_transmutation",
+  "ingredients": [
+    {
       "item": "crystalnexus:ee_matter"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "item": "minecraft:raw_copper"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
+    },
+    {
+      "tag": "crystalnexus:jei_empty_tag"
     }
-  },
-  "result": {
+  ],
+  "integers": [
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "energy_cost": 262144,
+  "duration": 160,
+  "output": {
     "id": "minecraft:copper_block",
     "count": 4
   }

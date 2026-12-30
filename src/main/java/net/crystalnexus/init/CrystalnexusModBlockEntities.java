@@ -183,7 +183,7 @@ public class CrystalnexusModBlockEntities {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SINGULARITY_COMPRESSOR = register("singularity_compressor", CrystalnexusModBlocks.SINGULARITY_COMPRESSOR, SingularityCompressorBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> ZERO_POINT = register("zero_point", CrystalnexusModBlocks.ZERO_POINT, ZeroPointBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> CHEMICAL_REACTION_CHAMBER = register("chemical_reaction_chamber", CrystalnexusModBlocks.CHEMICAL_REACTION_CHAMBER, ChemicalReactionChamberBlockEntity::new);
-	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> FLUID_CHEMICAL_REACTION_CHAMBER = register("fluid_chemical_reaction_chamber", CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER, FluidChemicalReactionChamberBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> FLUID_CHEMICAL_REACTION_CHAMBER = registerMany("fluid_chemical_reaction_chamber", FluidChemicalReactionChamberBlockEntity::new, CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER, CrystalnexusModBlocks.ORE_WASHER);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MEGA_CHEMICAL_REACTION_CHAMBER = register("mega_chemical_reaction_chamber", CrystalnexusModBlocks.MEGA_CHEMICAL_REACTION_CHAMBER, MegaChemicalReactionChamberBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> CRYOGENIC_FLASH_FREEZER = register("cryogenic_flash_freezer", CrystalnexusModBlocks.CRYOGENIC_FLASH_FREEZER_HATCH, CryogenicFlashFreezerBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> REFINERY = registerMany("refinery", RefineryBlockEntity::new,
@@ -200,6 +200,7 @@ public class CrystalnexusModBlockEntities {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_CORE = register("machine_core", CrystalnexusModBlocks.MACHINE_CORE, MachineCoreBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_ENERGY_INPUT = register("machine_energy_input", CrystalnexusModBlocks.MACHINE_ENERGY_INPUT, MachineEnergyInputBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_ENERGY_OUTPUT = register("machine_energy_output", CrystalnexusModBlocks.MACHINE_ENERGY_OUTPUT, MachineEnergyOutputBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> INDUSTRIAL_TRANSFORMER = registerMany("industrial_transformer", net.crystalnexus.block.entity.IndustrialTransformerBlockEntity::new, CrystalnexusModBlocks.CRYSTAL_TRANSFORMER, CrystalnexusModBlocks.FERROSTEEL_TRANSFORMER, CrystalnexusModBlocks.OBSIDRAX_TRANSFORMER);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_FLUID_INPUT = register("machine_fluid_input", CrystalnexusModBlocks.MACHINE_FLUID_INPUT, MachineFluidInputBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> BIOMATIC_COMPOSTER = register("biomatic_composter", CrystalnexusModBlocks.BIOMATIC_COMPOSTER, BiomaticComposterBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> BIOMATIC_CONSTRUCTOR = register("biomatic_constructor", CrystalnexusModBlocks.BIOMATIC_CONSTRUCTOR, BiomaticConstructorBlockEntity::new);
@@ -210,7 +211,8 @@ public class CrystalnexusModBlockEntities {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> PISTON_GENERATOR = register("piston_generator", CrystalnexusModBlocks.PISTON_GENERATOR, PistonGeneratorBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> INVERT_PISTON_GENERATOR = register("invert_piston_generator", CrystalnexusModBlocks.INVERT_PISTON_GENERATOR, InvertPistonGeneratorBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> PIPE_STRAIGHT = registerMany("pipe_straight", PipeStraightBlockEntity::new,
-		CrystalnexusModBlocks.PIPE_STRAIGHT, CrystalnexusModBlocks.COPPER_FLUID_PIPE);
+		CrystalnexusModBlocks.PIPE_STRAIGHT, CrystalnexusModBlocks.COPPER_FLUID_PIPE, CrystalnexusModBlocks.FERROSTEEL_FLUID_PIPE);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> INDUSTRIAL_FLUID_PUMP = registerMany("industrial_fluid_pump", net.crystalnexus.block.entity.IndustrialFluidPumpBlockEntity::new, CrystalnexusModBlocks.AZURINE_FLUID_PUMP, CrystalnexusModBlocks.FERROSTEEL_FLUID_PUMP);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> PIPE_JUNCTION = register("pipe_junction", CrystalnexusModBlocks.PIPE_JUNCTION, PipeJunctionBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> STEAM_COLLECTOR = register("steam_collector", CrystalnexusModBlocks.STEAM_COLLECTOR, SteamCollectorBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> STEAM_CHAMBER = register("steam_chamber", CrystalnexusModBlocks.STEAM_CHAMBER, SteamChamberBlockEntity::new);
@@ -226,6 +228,7 @@ public class CrystalnexusModBlockEntities {
 			CrystalnexusModBlocks.CRAFTING_FACTORY, CrystalnexusModBlocks.CRYSTAL_CRAFTING_FACTORY, CrystalnexusModBlocks.TITANIUM_CRAFTING_FACTORY,
 			CrystalnexusModBlocks.HYPER_CRAFTING_FACTORY);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> NODE_MINER = register("node_miner", CrystalnexusModBlocks.NODE_MINER, NodeMinerBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> REGIONAL_DEPOSIT = registerMany("regional_deposit", net.crystalnexus.block.entity.RegionalDepositBlockEntity::new, CrystalnexusModBlocks.IRON_DEPOSIT, CrystalnexusModBlocks.COPPER_DEPOSIT, CrystalnexusModBlocks.AZURINE_DEPOSIT, CrystalnexusModBlocks.BLUTONIUM_DEPOSIT, CrystalnexusModBlocks.OIL_RESERVOIR);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> STEAM_ENGINE = register("steam_engine", CrystalnexusModBlocks.STEAM_ENGINE, SteamEngineBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> STEAM_ENGINE_UPGRADE = register("steam_engine_upgrade", CrystalnexusModBlocks.STEAM_ENGINE_UPGRADE, SteamEngineUpgradeBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SINGULARITY_MATRIX = register("singularity_matrix", CrystalnexusModBlocks.SINGULARITY_MATRIX, SingularityMatrixBlockEntity::new);
@@ -236,6 +239,11 @@ public class CrystalnexusModBlockEntities {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> DEPOT_CABLE = register("depot_cable", CrystalnexusModBlocks.DEPOT_CABLE, DepotCableBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> CRAFTING_UPGRADE = register("crafting_upgrade", CrystalnexusModBlocks.CRAFTING_UPGRADE, CraftingUpgradeBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> CRAFTING_CORE = register("crafting_core", CrystalnexusModBlocks.CRAFTING_CORE, CraftingCoreBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SHIELDED_WASTE_DRUM = register("shielded_waste_drum", CrystalnexusModBlocks.SHIELDED_WASTE_DRUM, net.crystalnexus.block.entity.ShieldedWasteDrumBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SHIELDED_FLUID_CASK = register("shielded_fluid_cask", CrystalnexusModBlocks.SHIELDED_FLUID_CASK, net.crystalnexus.block.entity.ShieldedFluidCaskBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> RADIATION_MONITOR = register("radiation_monitor", CrystalnexusModBlocks.RADIATION_MONITOR, net.crystalnexus.block.entity.RadiationMonitorBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> FACTORY_MONITOR = register("factory_monitor", CrystalnexusModBlocks.FACTORY_MONITOR, net.crystalnexus.block.entity.FactoryMonitorBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> REACTOR_SAFETY_CONTROLLER = register("reactor_safety_controller", CrystalnexusModBlocks.REACTOR_SAFETY_CONTROLLER, net.crystalnexus.block.entity.ReactorSafetyControllerBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> REACTOR_WASTE_OUTPUT = register("reactor_waste_output", CrystalnexusModBlocks.REACTOR_WASTE_OUTPUT, ReactorWasteOutputBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> ENERGY_CABLE_MK_2 = register("energy_cable_mk_2", CrystalnexusModBlocks.ENERGY_CABLE_MK_2, EnergyCableMk2BlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> BASIC_ENERGY_CABLE = register("basic_energy_cable", CrystalnexusModBlocks.BASIC_ENERGY_CABLE, BasicEnergyCableBlockEntity::new);
@@ -280,6 +288,8 @@ public class CrystalnexusModBlockEntities {
         PlasmaBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> PLASMA_GENERATOR_CONTROLLER = register("plasma_generator_controller", CrystalnexusModBlocks.PLASMA_GENERATOR_CONTROLLER,
 			PlasmaGeneratorControllerBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> INDUSTRIAL_PLANT = registerMany("industrial_plant", net.crystalnexus.block.entity.IndustrialPlantBlockEntity::new,
+		CrystalnexusModBlocks.DISTILLATION_TOWER, CrystalnexusModBlocks.INDUSTRIAL_BOILER, CrystalnexusModBlocks.HEAT_EXCHANGER, CrystalnexusModBlocks.INDUSTRIAL_TURBINE, CrystalnexusModBlocks.INDUSTRIAL_CENTRIFUGE);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> DIESEL_GENERATOR_CONTROLLER = register("diesel_generator_controller", CrystalnexusModBlocks.DIESEL_GENERATOR_CONTROLLER,
 			GasolineGeneratorControllerBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MULTIBLOCK_ITEM_OUTPUT = register("multiblock_item_output", CrystalnexusModBlocks.MULTIBLOCK_ITEM_OUTPUT,
@@ -368,7 +378,7 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, REACTION_CHAMBER_COMPUTER.get(), (blockEntity, side) -> ((ReactionChamberComputerBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ULTIMA_SMELTER.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 2, Integer.MAX_VALUE));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ULTIMA_SMELTER.get(), (blockEntity, side) -> ((UltimaSmelterBlockEntity) blockEntity).getEnergyStorage());
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENERGY_EXTRACTOR.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 1, Integer.MAX_VALUE));
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENERGY_EXTRACTOR.get(), (blockEntity, side) -> ((EnergyExtractorBlockEntity) blockEntity).automationItems(side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ENERGY_EXTRACTOR.get(), (blockEntity, side) -> ((EnergyExtractorBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, CHLOROPHYTE_SOLAR_PANEL.get(), (blockEntity, side) -> ((ChlorophyteSolarPanelBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MATTER_TRANSMUTATION_TABLE.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 9, 10));
@@ -414,6 +424,7 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MACHINE_ENERGY_INPUT.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE_ENERGY_INPUT.get(), (blockEntity, side) -> ((MachineEnergyInputBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE_ENERGY_OUTPUT.get(), (blockEntity, side) -> ((MachineEnergyOutputBlockEntity) blockEntity).getEnergyStorage());
+		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, INDUSTRIAL_TRANSFORMER.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.IndustrialTransformerBlockEntity) blockEntity).energy(side));
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, MACHINE_FLUID_INPUT.get(), (blockEntity, side) -> ((MachineFluidInputBlockEntity) blockEntity).getFluidInput());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BIOMATIC_COMPOSTER.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 2, Integer.MAX_VALUE));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BIOMATIC_COMPOSTER.get(), (blockEntity, side) -> ((BiomaticComposterBlockEntity) blockEntity).getEnergyStorage());
@@ -432,6 +443,10 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, INVERT_PISTON_GENERATOR.get(), (blockEntity, side) -> ((InvertPistonGeneratorBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, INVERT_PISTON_GENERATOR.get(), (blockEntity, side) -> ((InvertPistonGeneratorBlockEntity) blockEntity).getAutomationFluidHandler());
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PIPE_STRAIGHT.get(), (blockEntity, side) -> ((PipeStraightBlockEntity) blockEntity).getFluidHandler(side));
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SHIELDED_FLUID_CASK.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.ShieldedFluidCaskBlockEntity) blockEntity).tank());
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, REACTOR_SAFETY_CONTROLLER.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.ReactorSafetyControllerBlockEntity) blockEntity).fluid());
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, INDUSTRIAL_FLUID_PUMP.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.IndustrialFluidPumpBlockEntity) blockEntity).fluid(side));
+		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, INDUSTRIAL_FLUID_PUMP.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.IndustrialFluidPumpBlockEntity) blockEntity).energy());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PIPE_JUNCTION.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PIPE_JUNCTION.get(), (blockEntity, side) -> ((PipeJunctionBlockEntity) blockEntity).getFluidTank());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, STEAM_COLLECTOR.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
@@ -456,6 +471,7 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, DEPOT_UPLOADER.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, DEPOT_DOWNLOADER.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, DEPOT_CONTROLLER.get(), (blockEntity, side) -> ((DepotControllerBlockEntity) blockEntity).getEnergyStorage());
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SHIELDED_WASTE_DRUM.get(), (blockEntity, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) blockEntity));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, REACTOR_WASTE_OUTPUT.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ENERGY_CABLE_MK_2.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ENERGY_CABLE_MK_2.get(), (blockEntity, side) -> ((EnergyCableMk2BlockEntity) blockEntity).getEnergyStorage(side));
@@ -466,7 +482,8 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ZERO_CABLE.get(), (blockEntity, side) -> ((ZeroCableBlockEntity) blockEntity).getEnergyStorage(side));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, NODE_EXTRACTOR.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 0, Integer.MAX_VALUE));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, NODE_EXTRACTOR.get(), (blockEntity, side) -> ((NodeExtractorBlockEntity) blockEntity).getEnergyStorage());
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, NODE_EXTRACTOR.get(), (blockEntity, side) -> ((NodeExtractorBlockEntity) blockEntity).getAutomationFluidHandler());
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, NODE_EXTRACTOR.get(), (blockEntity, side) -> ((NodeExtractorBlockEntity) blockEntity).getAutomationFluidHandler(side));
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, NODE_MINER.get(), (blockEntity, side) -> ((NodeMinerBlockEntity) blockEntity).drilling().handler(null, side));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, OXYGEN_COLLECTOR.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, OXYGEN_COLLECTOR.get(), (blockEntity, side) -> ((OxygenCollectorBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, OXYGEN_COLLECTOR.get(), (blockEntity, side) -> ((OxygenCollectorBlockEntity) blockEntity).getAutomationFluidHandler());
@@ -483,7 +500,8 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, COMPUTATION_CLUSTER.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, COMPUTATION_CLUSTER.get(), (blockEntity, side) -> ((ComputationClusterBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PARTICLE_ACCELERATOR_TUBE.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PARTICLE_ACCELERATOR_CONTROLLER.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PARTICLE_ACCELERATOR_CONTROLLER.get(), (blockEntity, side) -> ((ParticleAcceleratorControllerBlockEntity) blockEntity).automationItems());
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PARTICLE_ACCELERATOR_CONTROLLER.get(), (blockEntity, side) -> ((ParticleAcceleratorControllerBlockEntity) blockEntity).automationFluids(side));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ELECTROMAGNET.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ELECTROMAGNET.get(), (blockEntity, side) -> ((ElectromagnetBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, QUARRY.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 9, Integer.MAX_VALUE));
@@ -504,6 +522,12 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, SOLAR_ENGINE_CONTROLLER.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MULTIBLOCK_ITEM_OUTPUT.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MULTIBLOCK_ITEM_INPUT.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, INDUSTRIAL_PLANT.get(), (blockEntity, side) -> {
+            var plant = (net.crystalnexus.block.entity.IndustrialPlantBlockEntity) blockEntity;
+            return plant.kind().itemOutputs() == 0 ? null : plant.products();
+        });
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, INDUSTRIAL_PLANT.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.IndustrialPlantBlockEntity) blockEntity).fluidHandler(side));
+		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, INDUSTRIAL_PLANT.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.IndustrialPlantBlockEntity) blockEntity).energyHandler());
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, MULTIBLOCK_FLUID_OUTPUT.get(), (blockEntity, side) -> ((MultiblockFluidOutputBlockEntity) blockEntity).getFluidOutput());
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, NEUTRON_FLUX_CHAMBER_HATCH.get(), (blockEntity, side) -> ((NeutronFluxChamberHatchBlockEntity) blockEntity).getAutomationFluidHandler());
 	}

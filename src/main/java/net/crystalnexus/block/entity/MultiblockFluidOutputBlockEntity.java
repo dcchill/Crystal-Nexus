@@ -32,12 +32,13 @@ public final class MultiblockFluidOutputBlockEntity extends BlockEntity {
 	public void bindController(BlockPos pos) { if (!pos.equals(controller)) { controller = pos.immutable(); if (level != null) level.invalidateCapabilities(worldPosition); sync(); } }
 	public void unbindController(BlockPos pos) { if (pos.equals(controller)) { controller = null; if (level != null) level.invalidateCapabilities(worldPosition); sync(); } }
 	public boolean isBoundTo(BlockPos pos) { return pos.equals(controller); }
+	@Nullable public BlockPos controllerPos() { return controller; }
 
 	@Nullable private IFluidHandler target() {
 		if (level == null || controller == null || !level.hasChunkAt(controller)
 			|| !(level.getBlockEntity(controller) instanceof MultiblockPortTarget target)
 			|| !target.acceptsMultiblockPort(worldPosition)) return null;
-		return target.multiblockFluidOutput();
+		return target.multiblockFluidOutput(worldPosition);
 	}
 
 	@Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CFC",
+    "FBF",
+    "CFC"
+  ],
+  "key": {
+    "C": {
+      "item": "crystalnexus:reinforced_concrete"
+    },
+    "F": {
+      "tag": "c:plates/ferrosteel"
+    },
+    "B": {
+      "item": "minecraft:barrel"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:shielded_waste_drum"
+  }
+}

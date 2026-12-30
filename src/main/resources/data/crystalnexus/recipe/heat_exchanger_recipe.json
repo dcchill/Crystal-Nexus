@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "php",
+    "mfm",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/azurine"
+    },
+    "h": {
+      "item": "crystalnexus:cooling_coil"
+    },
+    "m": {
+      "item": "crystalnexus:pipe_straight"
+    },
+    "f": {
+      "item": "crystalnexus:azurine_machine_frame"
+    },
+    "c": {
+      "item": "crystalnexus:azurine_impeller_pump"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:heat_exchanger",
+    "count": 1
+  }
+}

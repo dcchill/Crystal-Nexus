@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "prp",
+    "ifc",
+    "php"
+  ],
+  "key": {
+    "p": {
+      "item": "crystalnexus:ferrosteel_fluid_pipe"
+    },
+    "r": {
+      "item": "crystalnexus:synthetic_rubber"
+    },
+    "i": {
+      "item": "crystalnexus:carbon_impeller_pump"
+    },
+    "f": {
+      "item": "crystalnexus:ferrosteel_machine_frame"
+    },
+    "c": {
+      "item": "crystalnexus:omega_chip"
+    },
+    "h": {
+      "item": "crystalnexus:hydraulic_calibration_report"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:ferrosteel_fluid_pump",
+    "count": 1
+  }
+}

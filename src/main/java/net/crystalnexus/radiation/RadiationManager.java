@@ -2,78 +2,37 @@ package net.crystalnexus.radiation;
 
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 
-public class RadiationManager {
-
+public final class RadiationManager {
     private static final Set<IRadiationSource> SOURCES = new HashSet<>();
 
-    private static final int SCAN_XZ = 12;
-	private static final int SCAN_Y = 6;
+    private RadiationManager() {}
 
-
-    public static void register(IRadiationSource source) {
-        SOURCES.add(source);
-    }
-
-    public static void unregister(IRadiationSource source) {
-        SOURCES.remove(source);
-    }
+    public static void register(IRadiationSource source) { SOURCES.add(source); }
+    public static void unregister(IRadiationSource source) { SOURCES.remove(source); }
 
     public static double getRadiationAt(Level level, BlockPos pos) {
+        return RadiationQuery.getRadiationAt(level, pos);
+    }
 
-        double total = 0;
-
-        
+    static void collect(Level level, BlockPos center, int radius, int height, List<RadiationScan.Source> result) {
         Iterator<IRadiationSource> iterator = SOURCES.iterator();
-
         while (iterator.hasNext()) {
             IRadiationSource source = iterator.next();
-
             if (source == null || !source.isValid()) {
                 iterator.remove();
                 continue;
             }
-
-            if (source.getLevel() != level)
-                continue;
-
-            BlockPos srcPos = source.getRadiationPos();
-
-            double maxRadius = source.getRadiationRadius();
-
-            if (!srcPos.closerThan(pos, maxRadius))
-                continue;
-
-            double dist = Math.sqrt(srcPos.distSqr(pos));
-            double falloff = 1.0 / (dist + 1.0);
-
-            total += source.getRadiationStrength() * falloff;
+            if (source.getLevel() != level) continue;
+            BlockPos pos = source.getRadiationPos();
+            if (Math.abs(pos.getY() - center.getY()) <= height
+                && pos.closerThan(center, Math.min(radius, source.getRadiationRadius())))
+                result.add(new RadiationScan.Source(pos.immutable(), source.getRadiationStrength()));
         }
-
-        
-			BlockPos min = pos.offset(-SCAN_XZ, -SCAN_Y, -SCAN_XZ);
-			BlockPos max = pos.offset(SCAN_XZ, SCAN_Y, SCAN_XZ);
-
-
-
-        for (BlockPos checkPos : BlockPos.betweenClosed(min, max)) {
-
-            BlockState state = level.getBlockState(checkPos);
-
-            if (!state.is(RadiationTags.RADIOACTIVE_BLOCKS))
-                continue;
-
-            double dist = Math.sqrt(checkPos.distSqr(pos));
-            double falloff = 1.0 / (dist + 1.0);
-
-            total += 40.0 * falloff; 
-        }
-
-        return total;
     }
 }

@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:heavy_separation",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:stellar_stabilizer"
+    },
+    "title": {
+      "text": "Stellar Stabilization"
+    },
+    "description": {
+      "text": "Transmute a stellar stabilizer to commission Zero Point."
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "stabilizer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:stellar_stabilizer"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

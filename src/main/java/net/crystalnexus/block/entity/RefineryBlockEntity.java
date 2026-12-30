@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
@@ -95,22 +95,16 @@ public final class RefineryBlockEntity extends RandomizableContainerBlockEntity 
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
         if (slot == 2 || slot >= 3) return false; return slot == 1; }
 
-    private final EnergyStorage energyStorage = new EnergyStorage(
-        MachineTier.from(getBlockState()).minimumCapacity(CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.capacity(), 4096),
+    private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this,
+        net.crystalnexus.util.MachineUpgradeHelper.parallelEnergyCapacity(getBlockState(), CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.capacity(), MachineTier.from(getBlockState()).energyCost(4096)),
         MachineTier.from(getBlockState()).energyInput(CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.maxReceive()),
-        CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.maxExtract(), 0) {
-        @Override public int receiveEnergy(int amount, boolean simulate) {
-            int received = super.receiveEnergy(amount, simulate); if (!simulate && received > 0) changed(); return received;
-        }
-        @Override public int extractEnergy(int amount, boolean simulate) {
-            int extracted = super.extractEnergy(amount, simulate); if (!simulate && extracted > 0) changed(); return extracted;
-        }
-        private void changed() {
-            setChanged();
-            if (level != null && level.getGameTime() % 5 == 0)
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
-        }
-    };
+        CrystalnexusConfig.MACHINES.CHEMICAL_REACTION_CHAMBER.maxExtract(), this::energyChanged);
+
+    private void energyChanged() {
+        setChanged();
+        if (level != null && level.getGameTime() % 5 == 0)
+            level.sendBlockUpdated(worldPosition, level.getBlockState(worldPosition), level.getBlockState(worldPosition), 2);
+    }
 
     private final IFluidHandler fluidHandler = new IFluidHandler() {
         @Override public int getTanks() { return 2; }
@@ -126,10 +120,10 @@ public final class RefineryBlockEntity extends RandomizableContainerBlockEntity 
         @Override public FluidStack drain(int amount, FluidAction action) { return tanks[1].drain(amount, action); }
     };
 
-    public EnergyStorage getEnergyStorage() { return energyStorage; }
+    public ProcessEnergyStorage getEnergyStorage() { return energyStorage; }
     public FluidTank getTank(int index) { return tanks[index]; }
     public IFluidHandler getFluidHandler() { return fluidHandler; }
-    public void purge(int tank) { if (tank >= 0 && tank < tanks.length) tanks[tank].setFluid(FluidStack.EMPTY); }
+    public void purge(int tank) { if (tank >= 0 && tank < tanks.length && !tanks[tank].getFluid().is(net.crystalnexus.init.CrystalnexusModFluids.RADIOACTIVE_SLURRY.get())) tanks[tank].setFluid(FluidStack.EMPTY); }
 
     @Override public int getMaxStackSize(ItemStack stack) { return MachineItemStorage.capacity(this, stack); }
 

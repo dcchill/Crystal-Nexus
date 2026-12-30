@@ -47,8 +47,8 @@ import java.util.concurrent.Executor;
 @EventBusSubscriber(modid = CrystalnexusMod.MODID)
 public final class MaterialProcessingCatalog {
     public static final int SLURRY_AMOUNT = 1000;
-    public static final int REFINING_SLURRY_AMOUNT = 500;
-    public static final int NUGGETS_PER_DUST = 11;
+    public static final int REFINING_SLURRY_AMOUNT = SLURRY_AMOUNT;
+    public static final int NUGGETS_PER_DUST = 9;
 
     public static int nuggetsPerDust(MachineTier tier) {
         return NUGGETS_PER_DUST;
@@ -165,6 +165,11 @@ public final class MaterialProcessingCatalog {
             ? Optional.ofNullable(stack.get(CrystalnexusModDataComponents.MATERIAL.get())) : Optional.empty();
     }
 
+    public static Optional<ResourceLocation> tailingsMaterial(FluidStack stack) {
+        return net.crystalnexus.util.FluidIngredientHelper.matches(stack, CrystalnexusModFluids.ORE_TAILINGS.get())
+            ? Optional.ofNullable(stack.get(CrystalnexusModDataComponents.MATERIAL.get())) : Optional.empty();
+    }
+
     public static ItemStack generatedCrushingResult(Material material, ItemStack input) {
         String namespace = BuiltInRegistries.ITEM.getKey(input.getItem()).getNamespace();
         int count = material.profile().crusherMultiplier();
@@ -175,42 +180,61 @@ public final class MaterialProcessingCatalog {
         List<FluidChemicalReactionRecipe> explicit = level.getRecipeManager()
 			.getAllRecipesFor(FluidChemicalReactionRecipe.Type.INSTANCE).stream()
 			.filter(holder -> !holder.id().getPath().startsWith("cryogenic_flash_freezer_")
-				&& !holder.id().getPath().startsWith("ferrosteel_circuit_press_advanced_"))
+				&& !holder.id().getPath().startsWith("ferrosteel_circuit_press_advanced_")
+                && !holder.id().getPath().startsWith("ore_washing_"))
 			.map(holder -> holder.value()).toList();
         List<FluidChemicalReactionRecipe> generated = new ArrayList<>();
         for (Material material : get(level).materials().values()) {
             if (material.profile().disabledStages().contains("slurry")) continue;
             Ingredient source = material.sourceIngredient();
-            Profile profile = material.profile();
             boolean overridden = explicit.stream().anyMatch(recipe -> recipe.getIngredients().stream()
                 .anyMatch(input -> java.util.Arrays.stream(source.getItems()).anyMatch(input::test)));
             if (overridden) continue;
-            generated.add(new FluidChemicalReactionRecipe(
-                Optional.of(new FluidChemicalReactionRecipe.FluidAmount(profile.reagent(), profile.reagentAmount(),
-                    Optional.empty(), profile.reagentTag())), Optional.empty(), Optional.of(source), Optional.empty(),
-                Optional.of(new FluidChemicalReactionRecipe.FluidAmount(
-                    BuiltInRegistries.FLUID.getKey(CrystalnexusModFluids.MINERAL_SLURRY.get()), SLURRY_AMOUNT,
-                    Optional.of(material.id()))), Optional.empty(), Optional.empty(), 1, 1));
+            generated.add(slurryRecipe(material));
         }
         return List.copyOf(generated);
+    }
+
+    public static FluidChemicalReactionRecipe slurryRecipe(Material material) {
+        Profile profile = material.profile();
+        Optional<ItemStack> byproduct = profile.secondary()
+            .map(secondary -> secondary.output().resolve("crystalnexus"))
+            .filter(stack -> !stack.isEmpty());
+        float chance = profile.secondary().map(Secondary::chance).orElse(1f);
+        return new FluidChemicalReactionRecipe(
+            Optional.of(new FluidChemicalReactionRecipe.FluidAmount(profile.reagent(), profile.reagentAmount(),
+                Optional.empty(), profile.reagentTag())), Optional.empty(), Optional.of(material.sourceIngredient()),
+            Optional.empty(), Optional.of(new FluidChemicalReactionRecipe.FluidAmount(
+                BuiltInRegistries.FLUID.getKey(CrystalnexusModFluids.MINERAL_SLURRY.get()), SLURRY_AMOUNT,
+                Optional.of(material.id()))), byproduct, Optional.empty(), 1, 1, chance);
     }
 
     public static List<RefiningRecipe> generatedRefiningRecipes(Level level) {
         List<RefiningRecipe> explicit = level.getRecipeManager().getAllRecipesFor(RefiningRecipe.Type.INSTANCE)
             .stream().map(holder -> holder.value()).toList();
-        ResourceLocation slurryId = BuiltInRegistries.FLUID.getKey(CrystalnexusModFluids.MINERAL_SLURRY.get());
         List<RefiningRecipe> generated = new ArrayList<>();
         for (Material material : get(level).materials().values()) {
             if (material.profile().disabledStages().contains("refining")) continue;
-            FluidChemicalReactionRecipe.FluidAmount slurry = new FluidChemicalReactionRecipe.FluidAmount(
-                slurryId, REFINING_SLURRY_AMOUNT, Optional.of(material.id()));
-            if (explicit.stream().anyMatch(recipe -> recipe.input().matches(slurry.stack()))) continue;
-            generated.add(new RefiningRecipe(slurry, Optional.empty(),
-                Optional.of(new FluidChemicalReactionRecipe.TaggedItemOutput(
-                    material.dust().location(), material.profile().advancedMultiplier())),
-                material.profile().minimumMachineTier()));
+            RefiningRecipe recipe = refiningRecipe(material);
+            if (explicit.stream().anyMatch(explicitRecipe -> explicitRecipe.input().matches(recipe.input().stack()))) continue;
+            generated.add(recipe);
         }
         return List.copyOf(generated);
+    }
+
+    public static RefiningRecipe refiningRecipe(Material material) {
+        Profile profile = material.profile();
+        var slurry = new FluidChemicalReactionRecipe.FluidAmount(
+            BuiltInRegistries.FLUID.getKey(CrystalnexusModFluids.MINERAL_SLURRY.get()), REFINING_SLURRY_AMOUNT,
+            Optional.of(material.id()));
+        Optional<FluidChemicalReactionRecipe.FluidAmount> residue = Optional.empty();
+        if (!profile.reagentTag() && profile.reagent().equals(ResourceLocation.parse("crystalnexus:sulfuric_acid"))) {
+            residue = Optional.of(new FluidChemicalReactionRecipe.FluidAmount(
+                ResourceLocation.parse("crystalnexus:acidic_slurry"), profile.reagentAmount()));
+        }
+        return new RefiningRecipe(slurry, Optional.empty(),
+            Optional.of(material.dust("crystalnexus", profile.advancedMultiplier())), Optional.empty(),
+            residue, profile.minimumMachineTier());
     }
 
     public static List<DustSeperationRecipe> generatedSeparatorRecipes(Level level) {
@@ -376,9 +400,11 @@ public final class MaterialProcessingCatalog {
             JsonObject value = json.getAsJsonObject("secondary_output");
             boolean tag = value.has("tag");
             ResourceLocation output = ResourceLocation.parse(value.get(tag ? "tag" : "item").getAsString());
-            secondary = Optional.of(new Secondary(new Output(output, tag,
-                value.has("count") ? value.get("count").getAsInt() : 1),
-                value.has("chance") ? value.get("chance").getAsFloat() : 1f));
+            int count = value.has("count") ? value.get("count").getAsInt() : 1;
+            float chance = value.has("chance") ? value.get("chance").getAsFloat() : 1f;
+            if (count < 1 || count > 64 || !Float.isFinite(chance) || chance < 0f || chance > 1f)
+                throw new IllegalArgumentException("Secondary count must be 1–64 and chance must be 0–1");
+            if (chance > 0) secondary = Optional.of(new Secondary(new Output(output, tag, count), chance));
         }
         Set<String> disabled = json.has("disabled_auto_stages")
             ? GSON.fromJson(json.get("disabled_auto_stages"), String[].class) == null ? Set.of()

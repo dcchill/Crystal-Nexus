@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:regional_extraction",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:ferrosteel_extraction_head"
+    },
+    "title": {
+      "text": "Precision Extraction"
+    },
+    "description": {
+      "text": "Manufacture a Ferrosteel extraction head for Blutonium deposits."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:ferrosteel_extraction_head"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

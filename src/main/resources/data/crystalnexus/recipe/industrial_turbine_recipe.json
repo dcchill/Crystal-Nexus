@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pbp",
+    "mfm",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/azurine"
+    },
+    "b": {
+      "item": "crystalnexus:turbine_blade"
+    },
+    "m": {
+      "item": "crystalnexus:azurine_electric_motor"
+    },
+    "f": {
+      "item": "crystalnexus:azurine_machine_frame"
+    },
+    "c": {
+      "item": "crystalnexus:computation_node"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:industrial_turbine",
+    "count": 1
+  }
+}

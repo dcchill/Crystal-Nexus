@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:carbon_electronics",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:ferrosteel_electric_motor"
+    },
+    "title": {
+      "text": "Precision Drive"
+    },
+    "description": {
+      "text": "Assemble a Ferrosteel motor on a powered manufacturing line."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "manufactured": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:ferrosteel_electric_motor"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

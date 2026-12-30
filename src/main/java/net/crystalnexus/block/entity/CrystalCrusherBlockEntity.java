@@ -6,7 +6,7 @@ import net.crystalnexus.util.MachineSync;
 import net.crystalnexus.config.CrystalnexusConfig;
 import net.crystalnexus.processing.MachineTier;
 import net.crystalnexus.processing.MaterialProcessingCatalog;
-import net.neoforged.neoforge.energy.EnergyStorage;
+import net.crystalnexus.energy.ProcessEnergyStorage;
 
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -157,35 +157,23 @@ public class CrystalCrusherBlockEntity extends RandomizableContainerBlockEntity 
 		return true;
 	}
 
-	private final EnergyStorage energyStorage = new EnergyStorage(MachineTier.from(getBlockState()).minimumCapacity(CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.capacity(), 4096), MachineTier.from(getBlockState()).energyInput(CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.maxReceive()), CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.maxExtract(), 0) {
-		@Override
-		public int receiveEnergy(int maxReceive, boolean simulate) {
+	private final ProcessEnergyStorage energyStorage = new ProcessEnergyStorage(this, net.crystalnexus.util.MachineUpgradeHelper.parallelEnergyCapacity(getBlockState(), CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.capacity(), MachineTier.from(getBlockState()).energyCost(4096)), MachineTier.from(getBlockState()).energyInput(CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.maxReceive()), CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.maxExtract(), machineSync::dataChanged) {
+        @Override public int receiveEnergy(int amount, boolean simulate) {
             var profiler = level == null ? net.minecraft.util.profiling.InactiveProfiler.INSTANCE : net.crystalnexus.commands.NexusDebugCommand.profiler(level);
             profiler.push("crystalnexus_energy_receive");
-            try {
-			int retval = super.receiveEnergy(maxReceive, simulate);
-			if (!simulate && retval > 0) {
-				machineSync.dataChanged();
-			}
-			return retval;
-            } finally { profiler.pop(); }
-		}
+            try { return super.receiveEnergy(amount, simulate); }
+            finally { profiler.pop(); }
+        }
 
-		@Override
-		public int extractEnergy(int maxExtract, boolean simulate) {
+        @Override public int extractEnergy(int amount, boolean simulate) {
             var profiler = level == null ? net.minecraft.util.profiling.InactiveProfiler.INSTANCE : net.crystalnexus.commands.NexusDebugCommand.profiler(level);
             profiler.push("crystalnexus_energy_extract");
-            try {
-			int retval = super.extractEnergy(maxExtract, simulate);
-			if (!simulate && retval > 0) {
-				machineSync.dataChanged();
-			}
-			return retval;
-            } finally { profiler.pop(); }
-		}
-	};
+            try { return super.extractEnergy(amount, simulate); }
+            finally { profiler.pop(); }
+        }
+    };
 
-	public EnergyStorage getEnergyStorage() {
+	public ProcessEnergyStorage getEnergyStorage() {
 		return energyStorage;
 	}
     @Override public void onLoad() {

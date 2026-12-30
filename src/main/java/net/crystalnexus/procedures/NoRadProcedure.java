@@ -27,11 +27,14 @@ public class NoRadProcedure {
 	}
 
 	private static void execute(@Nullable Event event, LevelAccessor world, Entity entity) {
-		if (entity == null)
+		if (entity == null || world.isClientSide())
 			return;
 		if (!(hasEntityInInventory(entity, new ItemStack(CrystalnexusModItems.BLUTONIUM_INGOT.get())) || hasEntityInInventory(entity, new ItemStack(CrystalnexusModItems.RAW_BLUTONIUM.get())))) {
-			CrystalnexusModVariables.MapVariables.get(world).timeSick = 0;
-			CrystalnexusModVariables.MapVariables.get(world).syncData(world);
+			var data = CrystalnexusModVariables.MapVariables.get(world);
+			if (data.timeSick != 0) {
+				data.timeSick = 0;
+				data.syncData(world);
+			}
 		}
 	}
 

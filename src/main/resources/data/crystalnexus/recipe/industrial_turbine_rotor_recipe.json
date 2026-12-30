@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pbp",
+    "brb",
+    "pbp"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/azurine"
+    },
+    "b": {
+      "item": "crystalnexus:azurine_bearing"
+    },
+    "r": {
+      "item": "crystalnexus:turbine_blade"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:industrial_turbine_rotor",
+    "count": 1
+  }
+}

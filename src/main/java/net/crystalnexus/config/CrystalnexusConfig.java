@@ -117,6 +117,7 @@ public final class CrystalnexusConfig {
 		public final EnergyValues IRON_SMELTER;
 		public final EnergyValues ITEM_CHARGER;
 		public final EnergyValues MACHINE_ENERGY_INPUT;
+		public final EnergyValues GRAVITATIONAL_ARRAY;
 		public final EnergyValues MATTER_TRANSMUTATION_TABLE;
 		public final MachineProcessValues MATTER_TRANSMUTATION_PROCESS;
 		public final EnergyValues NODE_EXTRACTOR;
@@ -180,7 +181,8 @@ public final class CrystalnexusConfig {
 			IRON_SMELTER = new EnergyValues(builder, "iron_smelter", 10240, 2048, 2048);
 			ITEM_CHARGER = new EnergyValues(builder, "item_charger", 20480, 20480, 10240);
 			MACHINE_ENERGY_INPUT = new EnergyValues(builder, "machine_energy_input", 40960, 20480, 40960);
-			MATTER_TRANSMUTATION_TABLE = new EnergyValues(builder, "matter_transmutation_table", 20480, 2048, 2048);
+			GRAVITATIONAL_ARRAY = new EnergyValues(builder, "gravitational_array", 8_192_000, 81_920, 0);
+			MATTER_TRANSMUTATION_TABLE = new EnergyValues(builder, "matter_transmutation_table", 2_048_000, 81_920, 2048);
 			MATTER_TRANSMUTATION_PROCESS = new MachineProcessValues(builder, "matter_transmutation_process", 100, 1024);
 			NODE_EXTRACTOR = new EnergyValues(builder, "node_extractor", 25600, 16384, 8192);
 			NODE_MINER = new EnergyValues(builder, "node_miner", 25600, 16384, 8192);
@@ -438,6 +440,7 @@ public final class CrystalnexusConfig {
 	public static final class ZeroPointValues {
 		private final ModConfigSpec.IntValue soundCycleTicks;
 		private final ModConfigSpec.IntValue maxOutputPerSide;
+		private final ModConfigSpec.IntValue maxContainmentOutput;
 		private final int defaultSoundCycleTicks;
 		private final int defaultMaxOutputPerSide;
 
@@ -449,12 +452,16 @@ public final class CrystalnexusConfig {
 					.defineInRange("soundCycleTicks", defaultSoundCycleTicks, 1, Integer.MAX_VALUE);
 			maxOutputPerSide = builder.comment("Maximum FE the formed Zero Point multiblock can push to each adjacent output per tick.")
 					.defineInRange("maxOutputPerSide", defaultMaxOutputPerSide, 0, Integer.MAX_VALUE);
+			maxContainmentOutput = builder.comment("Total FE/t available across all four Zero Point containment outputs.")
+					.defineInRange("maxContainmentOutput", 16_384_000, 0, Integer.MAX_VALUE);
 			builder.pop();
 		}
 
 		public int soundCycleTicks() {
 			return getOrDefault(soundCycleTicks, defaultSoundCycleTicks);
 		}
+
+		public int maxContainmentOutput() { return getOrDefault(maxContainmentOutput, 16_384_000); }
 
 		public int maxOutputPerSide() {
 			return getOrDefault(maxOutputPerSide, defaultMaxOutputPerSide);

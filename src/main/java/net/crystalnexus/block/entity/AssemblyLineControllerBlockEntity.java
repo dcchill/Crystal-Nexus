@@ -37,15 +37,7 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
     
     private final ItemStackHandler reserved = new ItemStackHandler(108);
     private final FluidTank fluidBuffer = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
-    private final IFluidHandler fluidPorts = new IFluidHandler() {
-        public int getTanks() { return 1; }
-        public FluidStack getFluidInTank(int tank) { return fluidBuffer.getFluid(); }
-        public int getTankCapacity(int tank) { return fluidBuffer.getCapacity(); }
-        public boolean isFluidValid(int tank, FluidStack stack) { return true; }
-        public int fill(FluidStack stack, FluidAction action) { return fluidBuffer.fill(stack, action); }
-        public FluidStack drain(FluidStack stack, FluidAction action) { return fluidBuffer.drain(stack, action); }
-        public FluidStack drain(int amount, FluidAction action) { return fluidBuffer.drain(amount, action); }
-    };
+    private final FluidTank fluidOutputBuffer = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
     public final EnergyStorage energy = new EnergyStorage(16_000_000, net.crystalnexus.config.CrystalnexusConfig.machineEnergyInput(1_000_000), 1_000_000) {
         @Override public int receiveEnergy(int amount, boolean simulate) { int n = super.receiveEnergy(amount, simulate); if (!simulate && n > 0) setChanged(); return n; }
         @Override public int extractEnergy(int amount, boolean simulate) { int n = super.extractEnergy(amount, simulate); if (!simulate && n > 0) setChanged(); return n; }
@@ -104,9 +96,32 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
     public void selectGraphRecipe(int nodeId, ResourceLocation recipe) {
         var node = graph.node(nodeId);
         if (node == null || recipe == null) return;
-        node.recipe = recipe.toString();
         var holder = level.getRecipeManager().byKey(recipe);
-        if (holder.isPresent()) {
+        if (holder.isEmpty()) return;
+        if (holder.get().value() instanceof net.crystalnexus.recipe.IndustrialProcessRecipe process) {
+            if (!(level.getBlockEntity(BlockPos.of(node.machine)) instanceof IndustrialPlantBlockEntity plant)
+                || plant.kind() != process.plant()) return;
+            node.inputSockets = process.inputs().size();
+            node.inputSlots = new int[node.inputSockets];
+            node.inputItems = new String[node.inputSockets];
+            Arrays.fill(node.inputItems, "");
+            node.inputFluids = process.inputs().stream().map(flow -> BuiltInRegistries.FLUID.getKey(flow.fluid()).toString()).toArray(String[]::new);
+            node.outputSockets = process.itemOutputs().size() + process.outputs().size();
+            node.outputSlots = new int[node.outputSockets];
+            node.outputItems = new String[node.outputSockets];
+            node.outputFluids = new String[node.outputSockets];
+            node.outputExport = new boolean[node.outputSockets];
+            Arrays.fill(node.outputSlots, -1);
+            Arrays.fill(node.outputItems, "");
+            Arrays.fill(node.outputFluids, "");
+            Arrays.fill(node.outputExport, true);
+            for (int i = 0; i < process.itemOutputs().size(); i++) {
+                node.outputSlots[i] = i;
+                node.outputItems[i] = BuiltInRegistries.ITEM.getKey(process.itemOutputs().get(i).getItem()).toString();
+            }
+            for (int i = 0; i < process.outputs().size(); i++)
+                node.outputFluids[process.itemOutputs().size() + i] = BuiltInRegistries.FLUID.getKey(process.outputs().get(i).fluid()).toString();
+        } else if (holder.isPresent()) {
             node.inputSockets = holder.get().value().getIngredients().size();
             node.inputItems = holder.get().value().getIngredients().stream().map(ingredient -> {
                 ItemStack[] choices = ingredient.getItems();
@@ -127,6 +142,9 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
             node.outputExport = new boolean[node.outputSockets];
             Arrays.fill(node.outputExport, true);
         }
+        node.recipe = recipe.toString();
+        graph.edges.removeIf(edge -> (edge.to() == nodeId && edge.input() >= node.inputSockets)
+            || (edge.from() == nodeId && edge.output() >= node.outputSockets));
         node.status = "Recipe selected";
         graph.syncRevision(); setChanged(); sync();
     }
@@ -155,6 +173,8 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
     }
     private int[] discoverOutputSlots(AssemblyLineMachine machine) {
         if (machine == null) return new int[] {1};
+        if (machine.entity() instanceof IndustrialPlantBlockEntity plant)
+            return java.util.stream.IntStream.range(0, plant.products().getSlots()).toArray();
         if (machine.entity() instanceof net.crystalnexus.block.entity.PartsAssemblerBlockEntity p && p.isLathe()) return new int[]{1, 4};
         if (machine.kind() == AssemblyLineMachine.Kind.CHEMICAL_REACTION) return new int[] {machine.outputSlot()};
         var handler = machine.itemHandler();
@@ -206,8 +226,8 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
         return formed && bounds != null && bounds.contains(pos) && bounds.faces(pos) >= 1;
     }
     @Override public net.neoforged.neoforge.energy.IEnergyStorage multiblockEnergyInput() { return energy; }
-    @Override public IFluidHandler multiblockFluidInput() { return fluidPorts; }
-    @Override public IFluidHandler multiblockFluidOutput() { return fluidPorts; }
+    @Override public IFluidHandler multiblockFluidInput() { return fluidBuffer; }
+    @Override public IFluidHandler multiblockFluidOutput() { return fluidOutputBuffer; }
 
     
     private void distributeMachineEnergy() {
@@ -470,27 +490,38 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
         setChanged();
     }
     public ItemStack takeGraphItem(int nodeId, int output, int amount) {
+        return takeGraphItem(nodeId, output, amount, false);
+    }
+
+    public ItemStack takeGraphItem(int nodeId, int output, int amount, boolean simulate) {
         AssemblyGraph.Node node = graph.node(nodeId);
+        if (node != null && output >= 0 && output < node.outputFluids.length
+                && node.outputFluids[output] != null && !node.outputFluids[output].isEmpty()) return ItemStack.EMPTY;
         if (node == null || node.machine == 0 || amount <= 0) return ItemStack.EMPTY;
         var sourceEntity = level.getBlockEntity(BlockPos.of(node.machine));
         if (sourceEntity instanceof MultiblockItemInputBlockEntity input) {
             if (output < 0 || output >= input.getContainerSize()) return ItemStack.EMPTY;
             ItemStack available = input.getItem(output);
             if (available.isEmpty()) return ItemStack.EMPTY;
-            return input.removeItem(output, Math.min(amount, available.getCount()));
+            return simulate ? available.copyWithCount(Math.min(amount, available.getCount()))
+                : input.removeItem(output, Math.min(amount, available.getCount()));
         }
         AssemblyLineMachine worker = machineAt(BlockPos.of(node.machine));
         if (worker == null || output < 0 || output >= node.outputSlots.length) return ItemStack.EMPTY;
         int slot = outputSlot(worker, node, output);
         var handler = worker.itemHandlerForExtract();
-        if (worker.kind() == AssemblyLineMachine.Kind.GENERIC && handler != null) {
-            return handler.extractItem(slot, amount, false);
+        if (slot < 0 || handler == null || slot >= handler.getSlots()) return ItemStack.EMPTY;
+        if (worker.kind() == AssemblyLineMachine.Kind.GENERIC) {
+            return handler.extractItem(slot, amount, simulate);
         }
         ItemStack available = worker.inventory().getItem(slot);
         if (available.isEmpty()) return ItemStack.EMPTY;
         ItemStack moved = available.copyWithCount(Math.min(amount, available.getCount()));
-        available.shrink(moved.getCount()); worker.inventory().setItem(slot, available);
-        worker.entity().setChanged(); return moved;
+        if (!simulate) {
+            available.shrink(moved.getCount()); worker.inventory().setItem(slot, available);
+            worker.entity().setChanged();
+        }
+        return moved;
     }
     public int outputSlot(AssemblyLineMachine worker, AssemblyGraph.Node node, int output) {
         if (worker == null || node == null || output < 0 || output >= node.outputSlots.length) return -1;
@@ -535,73 +566,81 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
         put(reserved, stack, 0, reserved.getSlots());
     }
     public FluidStack takeGraphFluid(int nodeId, int output, int amount) {
+        return takeGraphFluid(nodeId, output, amount, IFluidHandler.FluidAction.EXECUTE);
+    }
+
+    public FluidStack takeGraphFluid(int nodeId, int output, int amount, IFluidHandler.FluidAction action) {
         if (amount <= 0 || level == null) return FluidStack.EMPTY;
         AssemblyGraph.Node source = graph.node(nodeId);
-        if (source != null && output >= 0 && source.block.endsWith(":machine_fluid_input")) {
-            var port = level.getBlockEntity(BlockPos.of(source.machine));
-            if (port instanceof MachineFluidInputBlockEntity input)
-                return input.getFluidInput().drain(amount, IFluidHandler.FluidAction.EXECUTE);
+        if (source == null || output < 0 || output >= source.outputSockets) return FluidStack.EMPTY;
+        String expected = output < source.outputFluids.length ? source.outputFluids[output] : "";
+        if (source.block.endsWith(":machine_fluid_input")) {
+            if (!(level.getBlockEntity(BlockPos.of(source.machine)) instanceof MachineFluidInputBlockEntity port)
+                    || !port.isBoundTo(worldPosition)) return FluidStack.EMPTY;
+            FluidStack fluid = fluidBuffer.getFluid();
+            if (fluid.isEmpty() || expected != null && !expected.isEmpty()
+                    && !BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString().equals(expected)) return FluidStack.EMPTY;
+            return fluidBuffer.drain(amount, action);
         }
-        if (source != null && output >= 0 && !source.block.endsWith(":multiblock_fluid_output")
-            && !source.block.endsWith(":machine_fluid_input")) {
-            AssemblyLineMachine machine = machineAt(BlockPos.of(source.machine));
-            IFluidHandler handler = machine == null ? null : machine.fluidHandler();
-            if (handler != null && output < handler.getTanks())
-                return handler.drain(Math.min(amount, handler.getFluidInTank(output).getAmount()),
-                    IFluidHandler.FluidAction.EXECUTE);
-        }
-        for (BlockPos pos : shellPorts(net.crystalnexus.block.entity.MultiblockFluidOutputBlockEntity.class)) {
-            var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, null);
-            if (handler == null) continue;
-            for (int tank = 0; tank < handler.getTanks(); tank++) {
-                FluidStack fluid = handler.getFluidInTank(tank);
-                if (!fluid.isEmpty()) return handler.drain(Math.min(amount, fluid.getAmount()), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-            }
+        if (source.block.endsWith(":multiblock_fluid_output") || expected == null || expected.isEmpty()) return FluidStack.EMPTY;
+        AssemblyLineMachine machine = machineAt(BlockPos.of(source.machine));
+        IFluidHandler handler = machine == null ? null : machine.fluidHandler();
+        if (handler != null) for (int tank = 0; tank < handler.getTanks(); tank++) {
+            FluidStack fluid = handler.getFluidInTank(tank);
+            if (fluid.isEmpty() || !BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString().equals(expected)) continue;
+            FluidStack drained = handler.drain(fluid.copyWithAmount(Math.min(amount, fluid.getAmount())), action);
+            if (!drained.isEmpty()) return drained;
         }
         return FluidStack.EMPTY;
     }
+
     public void returnGraphFluid(int nodeId, int output, FluidStack stack) {
         if (stack.isEmpty() || level == null) return;
         AssemblyGraph.Node source = graph.node(nodeId);
         if (source != null && source.block.endsWith(":machine_fluid_input")) {
-            var port = level.getBlockEntity(BlockPos.of(source.machine));
-            if (port instanceof MachineFluidInputBlockEntity input
-                && input.getFluidInput().fill(stack, IFluidHandler.FluidAction.EXECUTE) > 0) return;
+            fluidBuffer.fill(stack, IFluidHandler.FluidAction.EXECUTE);
+            return;
         }
-        if (source != null && !source.block.endsWith(":multiblock_fluid_output")
-            && !source.block.endsWith(":machine_fluid_input")) {
-            AssemblyLineMachine machine = machineAt(BlockPos.of(source.machine));
-            IFluidHandler handler = machine == null ? null : machine.fluidHandler();
-            if (handler != null && handler.fill(stack, IFluidHandler.FluidAction.EXECUTE) > 0) return;
-        }
-        for (BlockPos pos : shellPorts(net.crystalnexus.block.entity.MachineFluidInputBlockEntity.class)) {
-            var handler = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pos, null);
-            if (handler != null && handler.fill(stack, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) > 0) return;
-        }
+        int stored = fluidOutputBuffer.fill(stack, IFluidHandler.FluidAction.EXECUTE);
+        if (stored < stack.getAmount()) fluidBuffer.fill(stack.copyWithAmount(stack.getAmount() - stored), IFluidHandler.FluidAction.EXECUTE);
     }
+
     public boolean exportGraphFluid(FluidStack stack) {
-        if (stack.isEmpty()) return false;
-        int accepted = fluidBuffer.fill(stack, IFluidHandler.FluidAction.EXECUTE);
-        return accepted == stack.getAmount();
+        return exportGraphFluid(stack, false);
     }
+
+    public boolean exportGraphFluid(FluidStack stack, boolean simulate) {
+        if (stack.isEmpty() || fluidOutputBuffer.fill(stack, IFluidHandler.FluidAction.SIMULATE) != stack.getAmount()) return false;
+        if (!simulate) fluidOutputBuffer.fill(stack, IFluidHandler.FluidAction.EXECUTE);
+        return true;
+    }
+
     public boolean exportGraphItem(int nodeId, int output, ItemStack stack) {
+        return exportGraphItem(nodeId, output, stack, false);
+    }
+
+    public boolean exportGraphItem(int nodeId, int output, ItemStack stack, boolean simulate) {
         if (stack.isEmpty() || bounds == null || level == null) return false;
-        ItemStack remaining = stack.copy();
-        for (BlockPos pos : shellPorts(net.crystalnexus.block.entity.MultiblockItemOutputBlockEntity.class)) {
-            var out = level.getBlockEntity(pos);
-            if (out instanceof MultiblockItemOutputBlockEntity port) {
-                if (port.insert(remaining, false)) return true;
-                return false;
-            }
+        for (BlockPos pos : shellPorts(MultiblockItemOutputBlockEntity.class)) {
+            if (level.getBlockEntity(pos) instanceof MultiblockItemOutputBlockEntity port && port.insert(stack, true))
+                return simulate || port.insert(stack, false);
         }
         return false;
     }
+
     public boolean insertGraphSink(int nodeId, int input, ItemStack stack) {
+        return insertGraphSink(nodeId, input, stack, false);
+    }
+
+    public boolean insertGraphSink(int nodeId, int input, ItemStack stack, boolean simulate) {
         AssemblyGraph.Node node = graph.node(nodeId);
         if (node == null || stack.isEmpty() || input < 0) return false;
         if (!(level.getBlockEntity(BlockPos.of(node.machine)) instanceof MultiblockItemOutputBlockEntity port)) return false;
-        return port.insert(stack, false);
+        return port.insert(stack, true) && (simulate || port.insert(stack, false));
     }
+
+    public void updateGraphStatus(String message) { setStatus(message); }
+
     public void configureGraphItem(int nodeId, int socket, String itemId) {
         AssemblyGraph.Node node = graph.node(nodeId);
         ResourceLocation id = ResourceLocation.tryParse(itemId);
@@ -831,6 +870,7 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries); tag.put("inventory", inventory.serializeNBT(registries)); tag.put("reserved", reserved.serializeNBT(registries));
         tag.put("fluidBuffer", fluidBuffer.writeToNBT(registries, new CompoundTag()));
+        tag.put("fluidOutputBuffer", fluidOutputBuffer.writeToNBT(registries, new CompoundTag()));
         tag.putInt("energy", energy.getEnergyStored()); tag.putBoolean("formed", formed()); tag.putString("status", status);
         if (bounds != null) { tag.putLong("min", bounds.min().asLong()); tag.putLong("max", bounds.max().asLong()); }
         if (active != null) tag.put("active", active.save(registries));
@@ -851,6 +891,7 @@ public final class AssemblyLineControllerBlockEntity extends BlockEntity impleme
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries); inventory.deserializeNBT(registries, tag.getCompound("inventory")); reserved.deserializeNBT(registries, tag.getCompound("reserved"));
         if (tag.contains("fluidBuffer")) fluidBuffer.readFromNBT(registries, tag.getCompound("fluidBuffer"));
+        if (tag.contains("fluidOutputBuffer")) fluidOutputBuffer.readFromNBT(registries, tag.getCompound("fluidOutputBuffer"));
         energy.deserializeNBT(registries, IntTag.valueOf(tag.getInt("energy"))); status = tag.getString("status");
         bounds = tag.contains("min") ? new AssemblyLineStructure.Bounds(BlockPos.of(tag.getLong("min")), BlockPos.of(tag.getLong("max"))) : null;
         active = tag.contains("active") ? ProductionPlan.load(tag.getCompound("active"), registries) : null;

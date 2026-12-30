@@ -145,6 +145,7 @@ public record MachineInspection(Component name, int tier, boolean inventory, Lis
             lines.add(Component.translatable(be instanceof net.crystalnexus.block.entity.ConveyerBeltBaseBlockEntity
                 ? "tooltip.crystalnexus.wrench.conveyor_filters" : "gui.crystalnexus.router.cycle"));
         } else if (be instanceof PipeStraightBlockEntity pipe) {
+            lines.add(Component.literal(pipe.flowStatus()));
             for (Direction side : Direction.values()) {
                 String sideMode = pipe.isInputSide(side) ? "input" : pipe.isOutputSide(side) ? "output" : "default";
                 lines.add(Component.translatable("gui.crystalnexus.wrench.pipe_side",
@@ -155,6 +156,27 @@ public record MachineInspection(Component name, int tier, boolean inventory, Lis
         } else if (CrystalWrenchItem.canRotate(level, pos)) {
             lines.add(Component.translatable("gui.crystalnexus.wrench.rotate"));
         }
+        if (MachineMaintenance.supports(be)) lines.add(MachineMaintenance.status(be));
+        if (be instanceof IndustrialTransformerBlockEntity transformer)
+            lines.add(Component.literal(transformer.status()));
+        if (be instanceof IndustrialFluidPumpBlockEntity pump) {
+            lines.add(Component.literal(pump.status()));
+            lines.add(Component.literal(pump.researchStatus()));
+        }
+        if (be instanceof ShieldedFluidCaskBlockEntity cask) lines.add(Component.literal(cask.status()));
+        if (be instanceof FactoryMonitorBlockEntity factory) lines.add(Component.literal(factory.status()));
+        if (be instanceof ReactorSafetyControllerBlockEntity safety) lines.add(Component.literal(safety.status()));
+        if (be instanceof RadiationMonitorBlockEntity monitor) lines.add(Component.literal(monitor.status()));
+        if (be instanceof RegionalDepositBlockEntity deposit) lines.add(Component.literal(deposit.survey()));
+        if (be instanceof NodeMinerBlockEntity || be instanceof NodeExtractorBlockEntity) {
+            lines.add(Component.literal(net.crystalnexus.extraction.NodeExtractionProcess.status(be)));
+            lines.add(Component.literal(be instanceof NodeMinerBlockEntity miner ? miner.drilling().status()
+                : ((NodeExtractorBlockEntity) be).drilling().status()));
+            if (level.getBlockEntity(pos.below()) instanceof RegionalDepositBlockEntity deposit)
+                lines.add(Component.literal(deposit.survey()));
+        }
+        if (be instanceof net.crystalnexus.energy.RatedPowerPort port)
+            lines.add(Component.literal(String.format(java.util.Locale.ROOT, "%s port · %,d FE/t", port.powerTier(), port.powerTier().rate())));
         if (!(block instanceof PipeStraightBlock) && CrystalWrenchItem.canPickup(level, pos))
             lines.add(Component.translatable("gui.crystalnexus.wrench.dismantle"));
         return List.copyOf(lines);

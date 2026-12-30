@@ -27,7 +27,7 @@ public class MatterTransmutationGUIScreen extends HolographicMachineScreen<Matte
 		this.y = container.y;
 		this.z = container.z;
 		this.entity = container.entity;
-		this.imageWidth = 176;
+		this.imageWidth = 294;
 		this.imageHeight = 208;
 	}
 
@@ -67,8 +67,14 @@ public class MatterTransmutationGUIScreen extends HolographicMachineScreen<Matte
 	}
 
 	@Override
-	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-	}
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (!(world.getBlockEntity(machinePosition()) instanceof net.crystalnexus.block.entity.MatterTransmutationTableBlockEntity table)) return;
+        var data = table.getPersistentData();
+        graphics.drawWordWrap(font, Component.literal(data.getString("transmuteStatus")), 182, 25, 106, 0xE3F3FF);
+        graphics.drawString(font, "Batch FE", 182, 52, 0xFF8BD8FF, false);
+        graphics.drawString(font, String.format(java.util.Locale.ROOT, "%,d", data.getInt("transmutePaid")), 182, 65, 0xE3F3FF, false);
+        graphics.drawString(font, "/ " + String.format(java.util.Locale.ROOT, "%,d", data.getInt("transmuteCost")), 182, 77, 0xADBDD0, false);
+    }
 
 	@Override
 	public void init() {

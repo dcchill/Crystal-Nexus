@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "crystalnexus:block/stellar_stabilizer_assembly"
+    }
+  }
+}

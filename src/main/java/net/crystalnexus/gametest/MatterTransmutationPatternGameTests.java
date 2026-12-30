@@ -1,7 +1,8 @@
 package net.crystalnexus.gametest;
 
 import net.crystalnexus.block.entity.MatterTransmutationTableBlockEntity;
-import net.crystalnexus.config.CrystalnexusConfig;
+import net.crystalnexus.jei_recipes.MatterTransmutationRecipe;
+import net.minecraft.resources.ResourceLocation;
 import net.crystalnexus.init.CrystalnexusModBlocks;
 import net.crystalnexus.init.CrystalnexusModItems;
 import net.crystalnexus.procedures.MatterTransmutationTableOnTickUpdateProcedure;
@@ -42,9 +43,13 @@ public final class MatterTransmutationPatternGameTests {
                 && table.getItem(i).is(i % 2 == 0 ? CrystalnexusModItems.EE_MATTER.get() : Items.GOLD_INGOT),
                 "Pattern ingredients must occupy the correct ring position " + i);
         helper.assertTrue(!items.insertItem(8, new ItemStack(Items.GOLD_INGOT), false).isEmpty(), "Protect output slot");
-        table.getEnergyStorage().receiveEnergy(CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_PROCESS.energyPerCraft(), false);
-        for (int tick = 0; tick <= CrystalnexusConfig.MACHINES.MATTER_TRANSMUTATION_PROCESS.ticksPerCraft(); tick++)
+        var recipe = (MatterTransmutationRecipe) helper.getLevel().getRecipeManager().byKey(ResourceLocation.parse("crystalnexus:matter_transmutation_diamond")).orElseThrow().value();
+        int remaining = recipe.energyCost();
+        for (int tick = 0; tick < recipe.duration() + 5000 && table.getItem(8).isEmpty(); tick++) {
+            remaining -= table.getEnergyStorage().receiveEnergy(remaining, false);
             MatterTransmutationTableOnTickUpdateProcedure.execute(helper.getLevel(), pos.getX(), pos.getY(), pos.getZ());
+        }
+        helper.assertTrue(remaining == 0 && table.getEnergyStorage().getEnergyStored() == 0, "Exact declared FE must be paid");
         helper.assertTrue(table.getItem(8).is(Items.DIAMOND), "The distributed batch must craft a diamond");
         for (int i = 0; i < 8; i++) helper.assertTrue(table.getItem(i).isEmpty(), "Consume one full batch");
         ItemHandlerHelper.insertItemStacked(items, matter.copyWithCount(8), false);

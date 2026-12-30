@@ -1,6 +1,7 @@
 package net.crystalnexus.procedures;
 
 import net.crystalnexus.block.ChemicalReactionChamberBlock;
+import net.crystalnexus.block.OreWasherBlock;
 import net.crystalnexus.block.entity.FluidChemicalReactionChamberBlockEntity;
 import net.crystalnexus.init.CrystalnexusModItems;
 import net.crystalnexus.jei_recipes.FluidChemicalReactionRecipe;
@@ -38,6 +39,7 @@ public final class FluidChemicalReactionChamberOnTickUpdateProcedure {
     private static boolean executeSingle(ServerLevel level, BlockPos pos) {
         boolean completed = false;
         if (!(level.getBlockEntity(pos) instanceof FluidChemicalReactionChamberBlockEntity chamber)) return false;
+        if (net.crystalnexus.util.MachineMaintenance.due(chamber)) { setActive(level, pos, false); return false; }
         transferContainers(chamber);
 
         var upgrade = MachineUpgradeHelper.upgrades(chamber, 3, 4);
@@ -56,7 +58,8 @@ public final class FluidChemicalReactionChamberOnTickUpdateProcedure {
         FluidChemicalReactionRecipe recipe = match.recipe();
 
         FluidStack fluidOutput = (recipe.fluidOutput().map(FluidChemicalReactionRecipe.FluidAmount::stack).orElse(FluidStack.EMPTY)).copy();
-        ItemStack itemOutput = (recipe.itemOutput().orElse(ItemStack.EMPTY)).copy();
+        ItemStack itemOutput = recipe.itemOutputChance() > 0f
+            ? recipe.itemOutput().orElse(ItemStack.EMPTY) : ItemStack.EMPTY;
         if ((!fluidOutput.isEmpty() && chamber.getTank(2).fill(fluidOutput, IFluidHandler.FluidAction.SIMULATE) != fluidOutput.getAmount())
                 || (!itemOutput.isEmpty() && !canStackOutput(chamber.getItem(2), itemOutput))) {
             setActive(level, pos, false);
@@ -76,6 +79,7 @@ public final class FluidChemicalReactionChamberOnTickUpdateProcedure {
             return false;
         }
 
+        if (!activeChamber.getEnergyStorage().consume(energyCost)) return false;
         for (int input = 0; input < 2; input++) {
             int recipeInput = input;
             recipe.fluidInput(input).ifPresent(fluid -> activeChamber.getTank(match.fluidSlot(recipeInput))
@@ -83,12 +87,12 @@ public final class FluidChemicalReactionChamberOnTickUpdateProcedure {
             recipe.itemInput(input).ifPresent(item -> activeChamber.getItem(match.itemSlot(recipeInput)).shrink(recipe.itemInputCount(recipeInput)));
         }
         if (!fluidOutput.isEmpty()) activeChamber.getTank(2).fill(fluidOutput, IFluidHandler.FluidAction.EXECUTE);
-        if (!itemOutput.isEmpty()) {
+        if (!itemOutput.isEmpty() && (recipe.itemOutputChance() >= 1f
+                || level.random.nextFloat() < recipe.itemOutputChance())) {
             ItemStack produced = itemOutput.copy();
             produced.setCount(activeChamber.getItem(2).getCount() + itemOutput.getCount());
             activeChamber.setItem(2, produced);
         }
-        activeChamber.getEnergyStorage().extractEnergy(energyCost, false);
         activeChamber.getPersistentData().putDouble("progress", 0);
         completed = true;
         if (level.getBlockEntity(pos) instanceof FluidChemicalReactionChamberBlockEntity current) sync(level, pos, current);
@@ -98,13 +102,15 @@ public final class FluidChemicalReactionChamberOnTickUpdateProcedure {
 
     private static RecipeMatch findRecipe(ServerLevel level, FluidChemicalReactionChamberBlockEntity chamber) {
         RecipeMatch best = null;
+        boolean washer = chamber.getBlockState().getBlock() instanceof OreWasherBlock;
         for (var holder : level.getRecipeManager().getAllRecipesFor(FluidChemicalReactionRecipe.Type.INSTANCE)) {
+            if (holder.id().getPath().startsWith("ore_washing_") != washer) continue;
             if (holder.id().getPath().startsWith("cryogenic_flash_freezer_")) continue;
 			if (holder.id().getPath().startsWith("ferrosteel_circuit_press_advanced_")) continue;
             RecipeMatch match = match(holder.value(), chamber);
             if (match != null && (best == null || specificity(match.recipe()) > specificity(best.recipe()))) best = match;
         }
-        return best != null ? best : generatedRecipe(level, chamber);
+        return best != null || washer ? best : generatedRecipe(level, chamber);
     }
 
     private static int specificity(FluidChemicalReactionRecipe recipe) {
@@ -124,14 +130,7 @@ public final class FluidChemicalReactionChamberOnTickUpdateProcedure {
             for (int tank = 0; tank < 2; tank++) {
                 FluidStack reagent = chamber.getTank(tank).getFluid();
                 if (reagent.getAmount() < profile.reagentAmount() || !reagentMatches(reagent, profile)) continue;
-                FluidChemicalReactionRecipe recipe = new FluidChemicalReactionRecipe(
-                    Optional.of(new FluidChemicalReactionRecipe.FluidAmount(
-                        profile.reagent(), profile.reagentAmount(), Optional.empty(), profile.reagentTag())), Optional.empty(),
-                    Optional.of(material.sourceIngredient()), Optional.empty(),
-                    Optional.of(new FluidChemicalReactionRecipe.FluidAmount(
-                        BuiltInRegistries.FLUID.getKey(CrystalnexusModFluids.MINERAL_SLURRY.get()),
-                        MaterialProcessingCatalog.SLURRY_AMOUNT, Optional.of(material.id()))),
-                    Optional.empty(), Optional.empty(), 1, 1);
+                FluidChemicalReactionRecipe recipe = MaterialProcessingCatalog.slurryRecipe(material);
                 return new RecipeMatch(recipe, tank, 1 - tank, itemSlot, 1 - itemSlot);
             }
         }

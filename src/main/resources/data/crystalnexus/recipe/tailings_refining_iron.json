@@ -1,0 +1,17 @@
+{
+  "type": "crystalnexus:refining",
+  "fluid_input": {
+    "fluid": "crystalnexus:ore_tailings",
+    "material": "c:iron",
+    "amount": 1000
+  },
+  "item_output_tag": {
+    "tag": "c:dusts/iron",
+    "count": 1
+  },
+  "fluid_output": {
+    "fluid": "minecraft:water",
+    "amount": 750
+  },
+  "minimum_machine_tier": 1
+}

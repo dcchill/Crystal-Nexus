@@ -40,13 +40,20 @@ public class EnergyExtractorOnTickUpdateProcedure {
         machine.machineSync.setDouble("maxProgress", cookTime);
         ItemStack input = machine.getItem(0);
         ItemStack result = ItemStack.EMPTY;
+        String recipeId = "";
         for (var holder : level.getRecipeManager().getAllRecipesFor(EnergyExtractionRecipe.Type.INSTANCE)) {
-            if (holder.value().getIngredients().get(0).test(input)) {
-                result = holder.value().getResultItem(null);
+            if (holder.value().getIngredients().size() == 1 && holder.value().getIngredients().getFirst().test(input)) {
+                result = holder.value().getResultItem(level.registryAccess());
+                recipeId = holder.id().toString();
                 break;
             }
         }
-        int outputCount = 1;
+        if (!recipeId.equals(data.getString("extractionRecipe"))) {
+            data.putString("extractionRecipe", recipeId);
+            machine.machineSync.setDouble("progress", 0);
+            machine.machineSync.dataChanged();
+        }
+        int outputCount = result.getCount();
         boolean particles = MachineSync.isUpdateTick(level.getGameTime(), pos);
         if (!result.isEmpty()) {
             ItemStack output = machine.getItem(2);

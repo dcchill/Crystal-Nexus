@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:regulated_fluid_logistics",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:hydraulic_calibration_report"
+    },
+    "title": {
+      "text": "Hydraulic Research"
+    },
+    "description": {
+      "text": "Pump 16 buckets each of pressure-rated and corrosive fluids, then record your test results with paper."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:hydraulic_calibration_report"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

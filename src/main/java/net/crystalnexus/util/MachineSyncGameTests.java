@@ -66,7 +66,7 @@ public final class MachineSyncGameTests {
         BlockPos pos = helper.absolutePos(relative);
         var probes = new java.util.concurrent.atomic.AtomicInteger();
         var machine = new net.crystalnexus.block.entity.CrystalCrusherBlockEntity(pos, helper.getLevel().getBlockState(pos)) {
-            @Override public net.neoforged.neoforge.energy.EnergyStorage getEnergyStorage() {
+            @Override public net.crystalnexus.energy.ProcessEnergyStorage getEnergyStorage() {
                 probes.incrementAndGet();
                 return super.getEnergyStorage();
             }
@@ -128,9 +128,9 @@ public final class MachineSyncGameTests {
         helper.assertTrue(machine.machineSync.takeUpdate(next, pos),
                 "A change after this tick's snapshot must stay queued for the next snapshot");
 
-        machine.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_ORE, 4));
+        machine.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 4));
         machine.setItem(2, new net.minecraft.world.item.ItemStack(net.crystalnexus.init.CrystalnexusModItems.PARALLELIZATION_CHIP.get(), 2));
-        int perCraft = Math.min(4096, net.crystalnexus.config.CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.maxExtract());
+        int perCraft = 4096;
         int budget = perCraft * 4;
         while (energy.getEnergyStored() < budget && energy.receiveEnergy(budget - energy.getEnergyStored(), false) > 0) {}
         machine.machineSync.setDouble("progress", 100);

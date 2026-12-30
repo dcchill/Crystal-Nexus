@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "fhr",
+    "csa",
+    "fmr"
+  ],
+  "key": {
+    "f": {
+      "item": "crystalnexus:ferrosteel_sheet"
+    },
+    "h": {
+      "item": "crystalnexus:hydraulic_calibration_report"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "c": {
+      "item": "crystalnexus:carbon_chip"
+    },
+    "s": {
+      "item": "crystalnexus:ferrosteel_machine_frame"
+    },
+    "a": {
+      "item": "crystalnexus:azurine_impeller_pump"
+    },
+    "m": {
+      "item": "crystalnexus:metallurgical_research_report"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:reactor_safety_controller",
+    "count": 1
+  }
+}

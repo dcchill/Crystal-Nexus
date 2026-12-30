@@ -14,9 +14,21 @@
       "tag": "c:dusts/sulfur"
     }
   ],
-  "output": { "id": "crystalnexus:carbon_dust", "count": 1 },
+  "output": {
+    "id": "crystalnexus:raw_carbon",
+    "count": 1
+  },
   "additional_outputs": [
-    { "id": "crystalnexus:sulfur_dust", "count": 1 },
-    { "id": "minecraft:gunpowder", "count": 1 }
-  ]
+    {
+      "id": "crystalnexus:sulfur_dust",
+      "count": 1
+    },
+    {
+      "id": "minecraft:gunpowder",
+      "count": 1
+    }
+  ],
+  "beam": {
+    "mode": "separation"
+  }
 }

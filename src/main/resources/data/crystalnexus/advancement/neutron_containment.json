@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:nuclear_safety_research",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:neutron_shield"
+    },
+    "title": {
+      "text": "Neutron Containment"
+    },
+    "description": {
+      "text": "Manufacture tested advanced radiation shielding."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:neutron_shield"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

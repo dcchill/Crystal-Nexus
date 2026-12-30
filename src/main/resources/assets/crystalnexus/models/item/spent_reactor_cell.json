@@ -1,4 +1,6 @@
 {
   "parent": "item/generated",
-  "textures": { "layer0": "crystalnexus:item/empty_fuel_cell" }
+  "textures": {
+    "layer0": "crystalnexus:item/spent_reactor_cell"
+  }
 }

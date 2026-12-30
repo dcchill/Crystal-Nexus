@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "cfc",
+    "ftf",
+    "cfc"
+  ],
+  "key": {
+    "c": {
+      "item": "crystalnexus:reinforced_concrete"
+    },
+    "f": {
+      "item": "crystalnexus:ferrosteel_sheet"
+    },
+    "t": {
+      "item": "crystalnexus:tank"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:shielded_fluid_cask",
+    "count": 1
+  }
+}

@@ -31,5 +31,7 @@
   "output": {
     "id": "minecraft:nether_star",
     "count": 1
-  }
+  },
+  "energy_cost": 4194304,
+  "duration": 240
 }

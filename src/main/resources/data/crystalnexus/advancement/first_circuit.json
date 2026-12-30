@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:chlorophyte_advancement",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:blank_chip"
+    },
+    "title": {
+      "text": "The First Circuit"
+    },
+    "description": {
+      "text": "Press a blank chip to bootstrap machine controls."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "manufactured": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:blank_chip"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

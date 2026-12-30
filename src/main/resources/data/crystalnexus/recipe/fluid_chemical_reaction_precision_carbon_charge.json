@@ -1,0 +1,19 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "crystalnexus:heavy_oil",
+    "amount": 100
+  },
+  "fluid_input_2": {
+    "fluid": "crystalnexus:nitrogen",
+    "amount": 100
+  },
+  "item_input_1": {
+    "item": "crystalnexus:carbon_composite"
+  },
+  "item_input_1_count": 4,
+  "item_output": {
+    "id": "crystalnexus:precision_carbon_charge",
+    "count": 1
+  }
+}

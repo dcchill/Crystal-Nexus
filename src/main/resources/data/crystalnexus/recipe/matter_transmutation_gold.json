@@ -29,5 +29,7 @@
   "output": {
     "id": "minecraft:gold_ingot",
     "count": 1
-  }
+  },
+  "energy_cost": 262144,
+  "duration": 120
 }

@@ -1,0 +1,26 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "distillation",
+  "inputs": [
+    {
+      "fluid": "crystalnexus:crude_oil",
+      "amount": 1000
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "crystalnexus:heavy_oil",
+      "amount": 350
+    },
+    {
+      "fluid": "crystalnexus:gasoline",
+      "amount": 450
+    },
+    {
+      "fluid": "crystalnexus:petroleum_gas",
+      "amount": 200
+    }
+  ],
+  "duration": 100,
+  "energy_cost": 8192
+}

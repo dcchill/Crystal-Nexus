@@ -48,7 +48,10 @@ public final class ReactorCoreBlockEntity extends RandomizableContainerBlockEnti
         if (damage > 0) {
             wearProgress[slot] -= damage;
             if (stack.getDamageValue() + damage >= stack.getMaxDamage()) {
-                setItem(slot, new ItemStack(net.crystalnexus.init.CrystalnexusModItems.SPENT_REACTOR_CELL.get()));
+                ItemStack spent = new ItemStack(net.crystalnexus.init.CrystalnexusModItems.SPENT_REACTOR_CELL.get());
+                spent.set(net.crystalnexus.init.CrystalnexusModDataComponents.SPENT_FUEL_ORIGIN.get(),
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()));
+                setItem(slot, spent);
                 wearProgress[slot] = 0;
             } else {
                 stack.setDamageValue(stack.getDamageValue() + damage);

@@ -12,7 +12,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.crystalnexus.block.entity.EnergyCableNetworkManager;
 
-@GameTestHolder("crystalnexus")
+@GameTestHolder("crystalnexus_industry")
 @PrefixGameTestTemplate(false)
 public final class EnergyCableGameTests {
     private EnergyCableGameTests() {}
@@ -101,9 +101,13 @@ public final class EnergyCableGameTests {
                 && nearlyFull.getEnergyStored() == nearlyFull.getMaxEnergyStored()
                 && sink.getEnergyStored() == 1_948,
             "Unused shares must go to receivers with space within the total tier limit");
-        helper.assertTrue(link.receiveEnergy(1_000, false) == 1_000 && sink.getEnergyStored() == 2_948,
-            "Full receivers must be skipped");
-        helper.succeed();
+        helper.assertTrue(link.receiveEnergy(1_000, false) == 0 && sink.getEnergyStored() == 1_948,
+            "A second transfer must respect the exhausted network budget");
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(link.receiveEnergy(1_000, false) == 1_000 && sink.getEnergyStored() == 2_948,
+                "The next tick must replenish the budget and skip full receivers");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "zero_point")

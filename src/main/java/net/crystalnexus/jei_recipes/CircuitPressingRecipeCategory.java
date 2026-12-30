@@ -62,6 +62,11 @@ public class CircuitPressingRecipeCategory implements IRecipeCategory<CircuitPre
 	public void setRecipe(IRecipeLayoutBuilder builder, CircuitPressingRecipe recipe, IFocusGroup focuses) {
 		builder.addSlot(RecipeIngredientRole.INPUT, 61, 17).addIngredients(recipe.getIngredients().get(0));
 		builder.addSlot(RecipeIngredientRole.INPUT, 97, 17).addIngredients(recipe.getIngredients().get(1));
-		builder.addSlot(RecipeIngredientRole.OUTPUT, 79, 53).addItemStack(recipe.getResultItem(null));
+		builder.addSlot(RecipeIngredientRole.OUTPUT, 79, 53).addItemStack(recipe.getResultItem(null))
+            .addTooltipCallback((slot, tooltip) -> {
+                int base = net.crystalnexus.procedures.CircuitPressOnTickUpdateProcedure.BASE_ENERGY;
+                tooltip.add(Component.literal(net.crystalnexus.processing.MachineTier.CHLOROPHYTE.energyCost(base) + " FE / craft · 75 ticks"));
+                tooltip.add(Component.literal("Ferrosteel: " + net.crystalnexus.processing.MachineTier.TITANIUM_CARBIDE.energyCost(base) + " FE / craft · up to 8 per 30 ticks"));
+            });
 	}
 }

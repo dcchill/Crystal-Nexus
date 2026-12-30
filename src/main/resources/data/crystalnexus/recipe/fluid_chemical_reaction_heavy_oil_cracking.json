@@ -1,0 +1,19 @@
+{
+  "type": "crystalnexus:fluid_chemical_reaction",
+  "fluid_input_1": {
+    "fluid": "crystalnexus:heavy_oil",
+    "amount": 250
+  },
+  "fluid_input_2": {
+    "fluid": "crystalnexus:oxygen",
+    "amount": 100
+  },
+  "item_output": {
+    "id": "crystalnexus:sulfur_dust",
+    "count": 1
+  },
+  "output": {
+    "fluid": "crystalnexus:gasoline",
+    "amount": 150
+  }
+}

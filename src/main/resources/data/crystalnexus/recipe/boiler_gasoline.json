@@ -1,0 +1,25 @@
+{
+  "type": "crystalnexus:industrial_process",
+  "plant": "boiler",
+  "inputs": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 1000
+    },
+    {
+      "fluid": "crystalnexus:gasoline",
+      "amount": 50
+    }
+  ],
+  "outputs": [
+    {
+      "fluid": "crystalnexus:high_pressure_steam",
+      "amount": 800
+    },
+    {
+      "fluid": "crystalnexus:hot_coolant",
+      "amount": 200
+    }
+  ],
+  "duration": 20
+}

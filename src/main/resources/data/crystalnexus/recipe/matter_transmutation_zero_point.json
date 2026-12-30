@@ -40,5 +40,7 @@
   "output": {
     "id": "crystalnexus:zero_point",
     "count": 1
-  }
+  },
+  "energy_cost": 256000000,
+  "duration": 800
 }

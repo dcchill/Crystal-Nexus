@@ -2,25 +2,33 @@
   "type": "crystalnexus:gravitational_array",
   "ingredients": [
     {
-      "ingredient": { "item": "crystalnexus:iron_singularity" },
+      "ingredient": {
+        "item": "crystalnexus:iron_singularity"
+      },
       "count": 1
     },
     {
-      "ingredient": { "item": "crystalnexus:gold_singularity" },
+      "ingredient": {
+        "item": "crystalnexus:gold_singularity"
+      },
       "count": 1
     },
     {
-      "ingredient": { "item": "crystalnexus:coal_singularity" },
+      "ingredient": {
+        "item": "crystalnexus:coal_singularity"
+      },
       "count": 1
     },
     {
-      "ingredient": { "item": "crystalnexus:energy_singularity" },
+      "ingredient": {
+        "item": "crystalnexus:energy_singularity"
+      },
       "count": 1
     }
   ],
-  "temporal_fluid": 25000,
-  "energy": 500000,
-  "duration": 200,
+  "temporal_fluid": 250000,
+  "energy": 50000000,
+  "duration": 1200,
   "output": {
     "id": "crystalnexus:yellow_dwarf_star",
     "count": 1

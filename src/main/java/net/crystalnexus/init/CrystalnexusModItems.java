@@ -205,6 +205,8 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> CHLOROPHYTE_HAMMER = REGISTRY.register("chlorophyte_hammer", ChlorophyteHammerItem::new);
 	public static final DeferredItem<Item> TITANIUM_HAMMER = REGISTRY.register("azurine_hammer", TitaniumHammerItem::new);
 
+	public static final DeferredItem<Item> FIELD_GUIDE = REGISTRY.register("field_guide", net.crystalnexus.item.FieldGuideItem::new);
+	public static final DeferredItem<Item> IRON_HAMMER = REGISTRY.register("iron_hammer", net.crystalnexus.item.IronHammerItem::new);
 	public static final DeferredItem<Item> CRYSTALALLOY_HAMMER = REGISTRY.register("crystalalloy_hammer", CrystalAlloyHammerItem::new);
 	public static final DeferredItem<Item> UNIVERSAL_DRONE = REGISTRY.register("universal_drone", net.crystalnexus.item.UniversalDroneItem::new);
 	public static final DeferredItem<Item> DRONE_CONTROLLER = REGISTRY.register("drone_controller", net.crystalnexus.item.DroneControllerItem::new);
@@ -298,6 +300,10 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> HEAVENSHATTER_BEAM_CONTROLLER = block(CrystalnexusModBlocks.HEAVENSHATTER_BEAM_CONTROLLER);
 	public static final DeferredItem<Item> METEORITE_SHEET = REGISTRY.register("meteorite_sheet", MeteoriteSheetItem::new);
 	public static final DeferredItem<Item> OBSIDIAN_DUST = REGISTRY.register("obsidian_dust", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> IRON_DUST = REGISTRY.register("iron_dust", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> COPPER_DUST = REGISTRY.register("copper_dust", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> GOLD_DUST = REGISTRY.register("gold_dust", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> COPPER_NUGGET = REGISTRY.register("copper_nugget", () -> new Item(new Item.Properties()));
 	public static final DeferredItem<Item> LAPIS_DUST = REGISTRY.register("lapis_dust", () -> new Item(new Item.Properties()));
 	public static final DeferredItem<Item> AMETHYST_DUST = REGISTRY.register("amethyst_dust", () -> new Item(new Item.Properties()));
 	public static final DeferredItem<Item> AZURINE_DUST = REGISTRY.register("azurine_dust", () -> new Item(new Item.Properties()));
@@ -327,7 +333,10 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> TESSERACT = block(CrystalnexusModBlocks.TESSERACT);
 	public static final DeferredItem<Item> LINK_CARD = REGISTRY.register("link_card", LinkCardItem::new);
 	public static final DeferredItem<Item> TESSERACT_OUTPUT = block(CrystalnexusModBlocks.TESSERACT_OUTPUT);
-	public static final DeferredItem<Item> BLANK_CHIP = REGISTRY.register("blank_chip", BlankChipItem::new);
+	public static final DeferredItem<Item> PRINTED_CIRCUIT_BOARD = REGISTRY.register("printed_circuit_board", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> CARBON_CIRCUIT_BOARD = REGISTRY.register("carbon_circuit_board", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> PRECISION_CIRCUIT_BOARD = REGISTRY.register("precision_circuit_board", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> BLANK_CHIP = REGISTRY.register("blank_chip", BlankChipItem::new);
 	public static final DeferredItem<Item> CIRCUIT_PRESS = block(CrystalnexusModBlocks.CIRCUIT_PRESS);
 	public static final DeferredItem<Item> TITANIUM_CARBIDE_MACHINE_FRAME = block(CrystalnexusModBlocks.TITANIUM_CARBIDE_MACHINE_FRAME);
 	public static final DeferredItem<Item> TITANIUM_CARBIDE_CIRCUIT_PRESS = block(CrystalnexusModBlocks.TITANIUM_CARBIDE_CIRCUIT_PRESS);
@@ -364,6 +373,8 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> DIAMOND_SINGULARITY = REGISTRY.register("diamond_singularity", DiamondSingularityItem::new);
 	public static final DeferredItem<Item> EMERALD_SINGULARITY = REGISTRY.register("emerald_singularity", () -> ResourceSingularityItem.withCapacity(10_368));
 	public static final DeferredItem<Item> ZERO_POINT = block(CrystalnexusModBlocks.ZERO_POINT);
+	public static final DeferredItem<Item> ZERO_POINT_FIELD_COIL = block(CrystalnexusModBlocks.ZERO_POINT_FIELD_COIL);
+	public static final DeferredItem<Item> STELLAR_STABILIZER_ASSEMBLY = block(CrystalnexusModBlocks.STELLAR_STABILIZER_ASSEMBLY);
 	public static final DeferredItem<Item> CARBON_GLASS = block(CrystalnexusModBlocks.CARBON_GLASS);
 	public static final DeferredItem<Item> TITANIUM_CARBIDE_GLASS = block(CrystalnexusModBlocks.TITANIUM_CARBIDE_GLASS);
 	public static final DeferredItem<Item> GOLD_SINGULARITY = REGISTRY.register("gold_singularity", GoldSingularityItem::new);
@@ -383,6 +394,7 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> CARBON_BLOCK = block(CrystalnexusModBlocks.CARBON_BLOCK);
 	public static final DeferredItem<Item> CARBON_MACHINE_FRAME = block(CrystalnexusModBlocks.CARBON_MACHINE_FRAME);
 	public static final DeferredItem<Item> CHEMICAL_REACTION_CHAMBER = block(CrystalnexusModBlocks.CHEMICAL_REACTION_CHAMBER);
+	public static final DeferredItem<Item> ORE_WASHER = block(CrystalnexusModBlocks.ORE_WASHER);
 	public static final DeferredItem<Item> FLUID_CHEMICAL_REACTION_CHAMBER = block(CrystalnexusModBlocks.FLUID_CHEMICAL_REACTION_CHAMBER);
 	public static final DeferredItem<Item> MEGA_CHEMICAL_REACTION_CHAMBER = block(CrystalnexusModBlocks.MEGA_CHEMICAL_REACTION_CHAMBER);
 	public static final DeferredItem<Item> REFINERY = block(CrystalnexusModBlocks.REFINERY);
@@ -476,6 +488,12 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> MACHINE_CORE = block(CrystalnexusModBlocks.MACHINE_CORE);
 	public static final DeferredItem<Item> MACHINE_ENERGY_INPUT = block(CrystalnexusModBlocks.MACHINE_ENERGY_INPUT);
 	public static final DeferredItem<Item> MACHINE_ENERGY_OUTPUT = block(CrystalnexusModBlocks.MACHINE_ENERGY_OUTPUT);
+	public static final DeferredItem<Item> CRYSTAL_TRANSFORMER = block(CrystalnexusModBlocks.CRYSTAL_TRANSFORMER);
+	public static final DeferredItem<Item> FERROSTEEL_TRANSFORMER = block(CrystalnexusModBlocks.FERROSTEEL_TRANSFORMER);
+	public static final DeferredItem<Item> OBSIDRAX_TRANSFORMER = block(CrystalnexusModBlocks.OBSIDRAX_TRANSFORMER);
+	public static final DeferredItem<Item> MAINTENANCE_KIT = REGISTRY.register("maintenance_kit", net.crystalnexus.item.MaintenanceKitItem::new);
+	public static final DeferredItem<Item> FERROSTEEL_POWER_PORT_UPGRADE = REGISTRY.register("ferrosteel_power_port_upgrade", () -> new net.crystalnexus.item.PowerPortUpgradeItem(net.crystalnexus.energy.PowerPortTier.FERROSTEEL));
+	public static final DeferredItem<Item> OBSIDRAX_POWER_PORT_UPGRADE = REGISTRY.register("obsidrax_power_port_upgrade", () -> new net.crystalnexus.item.PowerPortUpgradeItem(net.crystalnexus.energy.PowerPortTier.OBSIDRAX));
 	public static final DeferredItem<Item> MACHINE_FLUID_INPUT = block(CrystalnexusModBlocks.MACHINE_FLUID_INPUT);
 	public static final DeferredItem<Item> ENERGY_SINGULARITY = REGISTRY.register("energy_singularity", EnergySingularityItem::new);
 	public static final DeferredItem<Item> RAW_CRYSTAL_BLOCK_SLAB = block(CrystalnexusModBlocks.RAW_CRYSTAL_BLOCK_SLAB);
@@ -552,7 +570,11 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> NEUTRONIC_REDSTONE_FUEL_CELL = REGISTRY.register("neutronic_redstone_fuel_cell",
 			() -> new net.crystalnexus.item.ReactorFuelCellItem(6000, 1.0, 1.5));
 	public static final DeferredItem<Item> SPENT_REACTOR_CELL = REGISTRY.register("spent_reactor_cell",
-			() -> new Item(new Item.Properties()));
+            () -> new net.crystalnexus.item.SpentReactorCellItem(true));
+    public static final DeferredItem<Item> COOLED_REACTOR_CELL = REGISTRY.register("cooled_reactor_cell",
+            () -> new net.crystalnexus.item.SpentReactorCellItem(false));
+    public static final DeferredItem<Item> VITRIFIED_NUCLEAR_WASTE = REGISTRY.register("vitrified_nuclear_waste",
+            () -> new Item(new Item.Properties().fireResistant()));
 	public static final DeferredItem<Item> OIL_FUEL_CELL = REGISTRY.register("oil_fuel_cell", OilFuelCellItem::new);
 	public static final DeferredItem<Item> GAS_FUEL_CELL = REGISTRY.register("gas_fuel_cell", GasFuelCellItem::new);
 	public static final DeferredItem<Item> PISTON_GENERATOR = block(CrystalnexusModBlocks.PISTON_GENERATOR);
@@ -581,6 +603,16 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> CARBON_BOOTS = REGISTRY.register("carbon_boots", CarbonItem.Boots::new);
 	public static final DeferredItem<Item> PIPE_STRAIGHT = block(CrystalnexusModBlocks.PIPE_STRAIGHT);
 	public static final DeferredItem<Item> COPPER_FLUID_PIPE = block(CrystalnexusModBlocks.COPPER_FLUID_PIPE);
+	public static final DeferredItem<Item> FERROSTEEL_FLUID_PIPE = block(CrystalnexusModBlocks.FERROSTEEL_FLUID_PIPE);
+	public static final DeferredItem<Item> AZURINE_FLUID_PUMP = block(CrystalnexusModBlocks.AZURINE_FLUID_PUMP);
+	public static final DeferredItem<Item> FERROSTEEL_FLUID_PUMP = block(CrystalnexusModBlocks.FERROSTEEL_FLUID_PUMP);
+	public static final DeferredItem<Item> HYDRAULIC_CALIBRATION_REPORT = REGISTRY.register("hydraulic_calibration_report", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> GEOTECHNICAL_RESEARCH_REPORT = REGISTRY.register("geotechnical_research_report", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> METALLURGICAL_RESEARCH_REPORT = REGISTRY.register("metallurgical_research_report", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> NUCLEAR_SAFETY_REPORT = REGISTRY.register("nuclear_safety_report", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> DRILL_CUTTINGS = REGISTRY.register("drill_cuttings", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> PRECISION_CARBON_CHARGE = REGISTRY.register("precision_carbon_charge", () -> new Item(new Item.Properties()));
+	public static final DeferredItem<Item> AZURINE_CONCENTRATE = REGISTRY.register("azurine_concentrate", () -> new Item(new Item.Properties()));
 	public static final DeferredItem<Item> PIPE_JUNCTION = block(CrystalnexusModBlocks.PIPE_JUNCTION);
 	public static final DeferredItem<Item> STEAM_COLLECTOR = block(CrystalnexusModBlocks.STEAM_COLLECTOR);
 	public static final DeferredItem<Item> STEAM_CHAMBER = block(CrystalnexusModBlocks.STEAM_CHAMBER);
@@ -613,6 +645,14 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> CHLOROPHYTE_MACHINE_BOLT = REGISTRY.register("chlorophyte_machine_bolt", () -> new Item(new Item.Properties()));
 	public static final DeferredItem<Item> INVERTIUM_MACHINE_BOLT = REGISTRY.register("invertium_machine_bolt", () -> new Item(new Item.Properties()));
 	public static final DeferredItem<Item> NODE_MINER = block(CrystalnexusModBlocks.NODE_MINER);
+	public static final DeferredItem<Item> IRON_DEPOSIT = block(CrystalnexusModBlocks.IRON_DEPOSIT);
+	public static final DeferredItem<Item> COPPER_DEPOSIT = block(CrystalnexusModBlocks.COPPER_DEPOSIT);
+	public static final DeferredItem<Item> AZURINE_DEPOSIT = block(CrystalnexusModBlocks.AZURINE_DEPOSIT);
+	public static final DeferredItem<Item> BLUTONIUM_DEPOSIT = block(CrystalnexusModBlocks.BLUTONIUM_DEPOSIT);
+	public static final DeferredItem<Item> OIL_RESERVOIR = block(CrystalnexusModBlocks.OIL_RESERVOIR);
+	public static final DeferredItem<Item> AZURINE_EXTRACTION_HEAD = REGISTRY.register("azurine_extraction_head", () -> new net.crystalnexus.item.ExtractionHeadItem(1, 2, 1.5, 512));
+	public static final DeferredItem<Item> FERROSTEEL_EXTRACTION_HEAD = REGISTRY.register("ferrosteel_extraction_head", () -> new net.crystalnexus.item.ExtractionHeadItem(2, 3, 2.0, 1024));
+	public static final DeferredItem<Item> RADIOACTIVE_GANGUE = REGISTRY.register("radioactive_gangue", () -> new Item(new Item.Properties()));
 	public static final DeferredItem<Item> IRON_NODE = block(CrystalnexusModBlocks.IRON_NODE);
 	public static final DeferredItem<Item> GOLD_NODE = block(CrystalnexusModBlocks.GOLD_NODE);
 	public static final DeferredItem<Item> COPPER_NODE = block(CrystalnexusModBlocks.COPPER_NODE);
@@ -632,6 +672,12 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> CRAFTING_CORE = block(CrystalnexusModBlocks.CRAFTING_CORE);
 	public static final DeferredItem<Item> HYPER_MACHINE_FRAME = block(CrystalnexusModBlocks.HYPER_MACHINE_FRAME);
 	public static final DeferredItem<Item> BLUTONIUM_WASTE = REGISTRY.register("blutonium_waste", BlutoniumWasteItem::new);
+	public static final DeferredItem<Item> SHIELDED_WASTE_DRUM = block(CrystalnexusModBlocks.SHIELDED_WASTE_DRUM);
+	public static final DeferredItem<Item> SHIELDED_FLUID_CASK = block(CrystalnexusModBlocks.SHIELDED_FLUID_CASK);
+	public static final DeferredItem<Item> RADIATION_MONITOR = block(CrystalnexusModBlocks.RADIATION_MONITOR);
+	public static final DeferredItem<Item> FACTORY_MONITOR = block(CrystalnexusModBlocks.FACTORY_MONITOR);
+	public static final DeferredItem<Item> REACTOR_SAFETY_CONTROLLER = block(CrystalnexusModBlocks.REACTOR_SAFETY_CONTROLLER);
+	public static final DeferredItem<Item> NEUTRON_SHIELD = block(CrystalnexusModBlocks.NEUTRON_SHIELD);
 	public static final DeferredItem<Item> REACTOR_WASTE_OUTPUT = block(CrystalnexusModBlocks.REACTOR_WASTE_OUTPUT);
 	public static final DeferredItem<Item> DEPOT_STORAGE_UPGRADE = REGISTRY.register("depot_storage_upgrade", DepotStorageUpgradeItem::new);
 	public static final DeferredItem<Item> ENERGY_CABLE_MK_2 = block(CrystalnexusModBlocks.ENERGY_CABLE_MK_2);
@@ -639,6 +685,7 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> HYPER_ENERGY_CABLE = block(CrystalnexusModBlocks.HYPER_ENERGY_CABLE);
 	public static final DeferredItem<Item> ZERO_CABLE = block(CrystalnexusModBlocks.ZERO_CABLE);
 	public static final DeferredItem<Item> ZERO_POINT_CORE = REGISTRY.register("zero_point_core", ZeroPointCoreItem::new);
+	public static final DeferredItem<Item> STELLAR_STABILIZER = REGISTRY.register("stellar_stabilizer", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(16)));
 	public static final DeferredItem<Item> OIL_NODE = block(CrystalnexusModBlocks.OIL_NODE);
 	public static final DeferredItem<Item> LAVA_NODE = block(CrystalnexusModBlocks.LAVA_NODE);
 	public static final DeferredItem<Item> NODE_EXTRACTOR = block(CrystalnexusModBlocks.NODE_EXTRACTOR);
@@ -751,6 +798,13 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> ASSEMBLY_LINE_CASING = block(CrystalnexusModBlocks.ASSEMBLY_LINE_CASING);
 	public static final DeferredItem<Item> ASSEMBLY_LINE_CONTROLLER = block(CrystalnexusModBlocks.ASSEMBLY_LINE_CONTROLLER);
 	public static final DeferredItem<Item> DIESEL_GENERATOR_DRIVESHAFT = block(CrystalnexusModBlocks.DIESEL_GENERATOR_DRIVESHAFT);
+	public static final DeferredItem<Item> INDUSTRIAL_CENTRIFUGE = block(CrystalnexusModBlocks.INDUSTRIAL_CENTRIFUGE);
+	public static final DeferredItem<Item> DISTILLATION_TOWER = block(CrystalnexusModBlocks.DISTILLATION_TOWER);
+	public static final DeferredItem<Item> INDUSTRIAL_BOILER = block(CrystalnexusModBlocks.INDUSTRIAL_BOILER);
+	public static final DeferredItem<Item> HEAT_EXCHANGER = block(CrystalnexusModBlocks.HEAT_EXCHANGER);
+	public static final DeferredItem<Item> INDUSTRIAL_TURBINE = block(CrystalnexusModBlocks.INDUSTRIAL_TURBINE);
+	public static final DeferredItem<Item> DISTILLATION_TRAY = block(CrystalnexusModBlocks.DISTILLATION_TRAY);
+	public static final DeferredItem<Item> INDUSTRIAL_TURBINE_ROTOR = block(CrystalnexusModBlocks.INDUSTRIAL_TURBINE_ROTOR);
 	public static final DeferredItem<Item> DIESEL_GENERATOR_CONTROLLER = block(CrystalnexusModBlocks.DIESEL_GENERATOR_CONTROLLER);
 
 	private static DeferredItem<Item> block(DeferredHolder<Block, Block> block) {

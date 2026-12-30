@@ -42,6 +42,9 @@
     "crystalnexus:solar_engine_controller",
     "crystalnexus:chlorophyte_solar_panel",
     "crystalnexus:machine_energy_output",
-    "crystalnexus:comet_forge_controller"
+    "crystalnexus:comet_forge_controller",
+    "crystalnexus:crystal_transformer",
+    "crystalnexus:ferrosteel_transformer",
+    "crystalnexus:obsidrax_transformer"
   ]
 }

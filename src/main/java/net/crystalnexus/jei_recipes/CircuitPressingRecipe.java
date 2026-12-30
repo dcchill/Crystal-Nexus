@@ -6,7 +6,6 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -73,8 +72,8 @@ public class CircuitPressingRecipe implements CrystalNexusRecipe {
 		private static final MapCodec<CircuitPressingRecipe> CODEC = RecordCodecBuilder
 				.mapCodec(builder -> builder.group(ItemStack.STRICT_CODEC.fieldOf("output").forGetter(recipe -> recipe.output), Ingredient.CODEC_NONEMPTY.listOf().fieldOf("ingredients").flatXmap(ingredients -> {
 					Ingredient[] aingredient = ingredients.toArray(Ingredient[]::new); 
-					if (aingredient.length == 0) {
-						return DataResult.error(() -> "No ingredients found in custom recipe");
+					if (aingredient.length != 2) {
+						return DataResult.error(() -> "Circuit pressing requires exactly two ingredients");
 					} else {
 						return DataResult.success(NonNullList.of(Ingredient.EMPTY, aingredient));
 					}
@@ -100,10 +99,7 @@ public class CircuitPressingRecipe implements CrystalNexusRecipe {
 		private static void toNetwork(RegistryFriendlyByteBuf buf, CircuitPressingRecipe recipe) {
 			buf.writeVarInt(recipe.getIngredients().size());
 			for (Ingredient ing : recipe.getIngredients()) {
-				if (ing.getItems()[0].getItem() == Items.AIR)
-					Ingredient.CONTENTS_STREAM_CODEC.encode(buf, Ingredient.EMPTY);
-				else
-					Ingredient.CONTENTS_STREAM_CODEC.encode(buf, ing);
+				Ingredient.CONTENTS_STREAM_CODEC.encode(buf, ing);
 			}
 			ItemStack.STREAM_CODEC.encode(buf, recipe.getResultItem(null));
 		}

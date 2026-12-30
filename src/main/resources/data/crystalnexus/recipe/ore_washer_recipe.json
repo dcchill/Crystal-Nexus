@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "pip",
+    "wmw",
+    "pep"
+  ],
+  "key": {
+    "p": {
+      "tag": "c:plates/iron"
+    },
+    "i": {
+      "item": "crystalnexus:impeller_pump"
+    },
+    "w": {
+      "item": "crystalnexus:copper_fluid_pipe"
+    },
+    "m": {
+      "item": "crystalnexus:crystal_machine_frame"
+    },
+    "e": {
+      "item": "crystalnexus:electric_motor"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:ore_washer",
+    "count": 1
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "parent": "crystalnexus:reactor_safety_engineering",
+  "display": {
+    "icon": {
+      "id": "crystalnexus:nuclear_safety_report"
+    },
+    "title": {
+      "text": "Nuclear Safety Research"
+    },
+    "description": {
+      "text": "Deliver emergency coolant through a real reactor inlet and record a cold shutdown."
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "obtained": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "crystalnexus:nuclear_safety_report"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@
     "crystalnexus:multiblock_item_input",
     "crystalnexus:multiblock_item_output",
     "crystalnexus:reactor_control_rod",
-    "crystalnexus:carbon_glass"
+    "crystalnexus:carbon_glass",
+    "crystalnexus:multiblock_fluid_output"
   ]
 }

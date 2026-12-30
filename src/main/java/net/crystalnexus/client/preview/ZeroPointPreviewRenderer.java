@@ -117,6 +117,7 @@ public class ZeroPointPreviewRenderer {
                 if (existing.getBlock() == gb.state().getBlock()) continue;
 
                 allCorrect = false;
+                if (!event.getFrustum().isVisible(new AABB(worldPos))) continue;
 
                 int packedLight = LevelRenderer.getLightColor(level, worldPos);
 
@@ -163,7 +164,9 @@ public class ZeroPointPreviewRenderer {
             BlockState existing = level.getBlockState(worldPos);
             if (existing.getBlock() == gb.state().getBlock()) continue;
 
-            AABB box = new AABB(worldPos).move(-cam.x, -cam.y, -cam.z);
+            AABB worldBox = new AABB(worldPos);
+            if (!event.getFrustum().isVisible(worldBox)) continue;
+            AABB box = worldBox.move(-cam.x, -cam.y, -cam.z);
 
             LevelRenderer.renderLineBox(
                     poseStack,

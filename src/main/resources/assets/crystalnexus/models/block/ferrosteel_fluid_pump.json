@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "crystalnexus:block/ferrosteel_fluid_pump_front",
+    "south": "crystalnexus:block/ferrosteel_fluid_pump_back",
+    "east": "crystalnexus:block/ferrosteel_fluid_pump_side",
+    "west": "crystalnexus:block/ferrosteel_fluid_pump_side",
+    "up": "crystalnexus:block/ferrosteel_fluid_pump_side",
+    "down": "crystalnexus:block/ferrosteel_fluid_pump_side",
+    "particle": "crystalnexus:block/ferrosteel_fluid_pump_side"
+  }
+}

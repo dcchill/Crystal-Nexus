@@ -38,13 +38,39 @@ The Battery Monitor shows the current / max FE a battery system can hold.  Place
 
 ## Energy Cables
 
-### Basic Energy Cable, Energy Cable, and Energy Cable Mk 2
+### Energy cable tiers
 
-These cables come in three different tiers, with each level increasing the maximum power transfer.
+Connected energy cables share a total transfer budget each game tick. The weakest cable in the connected network determines that budget. All sources, including generators pushing energy and cables pulling from batteries, use the same budget.
 
-- Basic Energy Cable: 1,024 FE/t
-- Energy Cable: 51,200 FE/t
-- Energy Cable Mk 2: 512,000 FE/t
+- Basic Energy Cable — 2,048 FE/t
+- Energy Cable Mk 2 — 131,072 FE/t
+- Hyper Energy Cable — 1,048,576 FE/t
+- Zero Cable — up to 2,147,483,647 FE/t
+
+Build independent cable networks or upgrade the entire connected cable network when a factory exceeds its transfer limit. Batteries can buffer power between separate networks. Values for conventional cables follow the server's cable configuration.
+### Industrial transformers
+
+Transformers isolate two cable networks so a lower-tier branch does not limit the entire high-capacity trunk. The back of the transformer accepts FE; the marked front supplies FE. Sneak-right-click with an empty hand to switch between step-down and step-up operation. Step-up accumulates power in the internal buffer and delivers it at the higher output rate when enough is stored. The transformation itself conserves FE.
+
+| Transformer | Low-side limit | High-side limit | Internal buffer |
+|---|---:|---:|---:|
+| Crystal | 2,048 FE/t | 131,072 FE/t | 524,288 FE |
+| Ferrosteel | 131,072 FE/t | 1,048,576 FE/t | 4,194,304 FE |
+| Obsidrax | 1,048,576 FE/t | 8,388,608 FE/t | 33,554,432 FE |
+
+This is a directional buffered FE connection. Each side has an independent total per-tick allowance. Connect only the rear and front, even if the other faces are adjacent to cables. Right-click the transformer or inspect it with a Crystal Wrench to see its mode, transfer ratings and charge.
+
+### Rated multiblock power ports
+
+Machine Energy Inputs and Outputs share a per-hatch total transfer allowance across their accessible faces. The rated hatch still uses the connected controller's available energy, capacity and transfer rules.
+
+| Power port rating | Maximum transfer |
+|---|---:|
+| Standard | 131,072 FE/t |
+| Ferrosteel | 1,048,576 FE/t |
+| Obsidrax | 8,388,608 FE/t |
+
+Right-click a formed or unbound power hatch with the next Power Port Upgrade in order. It remains the same hatch block for multiblock structure validation and retains the installed tier when dismantled and placed again. A family of several hatches can supply a large facility in parallel. Use higher-tier output hatches for Plasma Generators and Solar Engines when a standard hatch becomes the bottleneck.
 
 ### AOE Charger
 
@@ -146,6 +172,42 @@ How to use it:
 4. Put steam fuel in the fuel input.
 5. Pipe the collector into Steam Engines.
 
+## Industrial steam power
+
+### Industrial Boiler
+
+An Azurine-tier, fuel-fired plant. Supply water and liquid fuel from the front, back, top, or bottom. Viewed from the front, the right-side fluid port exports High Pressure Steam and the left-side port exports Hot Coolant.
+
+Each 20-tick batch takes 1,000 mB water and one of these fuel quantities.
+
+| Fuel | Required per batch |
+|---|---:|
+| Heavy Oil | 50 mB |
+| Gasoline | 50 mB |
+| Petroleum Gas | 100 mB |
+| Overfuel | 25 mB |
+
+The outputs are 800 mB High Pressure Steam and 200 mB Hot Coolant. Both must have storage space before the cycle commits.
+
+### Heat Exchanger
+
+Connect Hot Coolant from the boiler and additional water to the heat exchanger. A 20-tick batch consumes 200 mB Hot Coolant, 200 mB water and 512 FE. It produces 200 mB High Pressure Steam on the right and 200 mB cooled water on the left, viewed from the front.
+
+### Industrial Steam Turbine
+
+The turbine is a 3 × 3 horizontal multiblock with one to eight rotors behind its controller. Build its shell and end cap with Insulated Azurine Casing. Include at least one Machine Fluid Input, Multiblock Fluid Output and Machine Energy Output.
+
+Each rotor can process 20 mB steam per tick.
+
+| Steam grade | FE/t per rotor | FE/t with eight rotors |
+|---|---:|---:|
+| Steam | 320 | 2,560 |
+| High Pressure Steam | 2,000 | 16,000 |
+
+Every processed mB becomes one mB of condensate water. The turbine scales its work to the available steam, condensate storage and FE buffer space. It stops if the structure is broken or a required output cannot accept another batch.
+
+A complete heat recovery cycle uses 1,200 mB circulating water. The boiler makes 800 mB high pressure steam and 200 mB hot coolant, and the exchanger recovers another 200 mB steam and 200 mB water. The turbine produces 100,000 FE from 1,000 mB high pressure steam and returns 1,000 mB water. The exchanger returns the remaining 200 mB water. Subtract the exchanger's 512 FE operating cost and any fuel-refining cost to calculate the plant's net energy.
+
 ## Reactor Power
 
 The reactor system uses a multiblock-like set of blocks:
@@ -164,11 +226,54 @@ The reactor system uses a multiblock-like set of blocks:
 - Reactor Upgrade Chip
 - Reactor Permafrost Upgrade Chip
 
-Each Reactor Core holds three Blutonium Fuel Cells. Craft three cells from a Blutonium Ingot and three Iron Nuggets. The controller GUI pages through all cores and lets you insert or remove their cells; connected Multiblock Item Inputs also load empty slots. One loaded cell produces one third of a fully loaded core's FE and heat. Cells wear down as the reactor runs, and connected Multiblock Item Outputs collect spent cells. Fuel left in an old controller is returned when its GUI opens.
+Each Reactor Core holds three fuel cells. Combine a Reactor Fuel Cell housing with Blutonium or another supported fissile material. The controller GUI pages through all cores and lets you insert or remove their cells; connected Multiblock Item Inputs also load empty slots. One loaded cell produces one third of a fully loaded core's FE and heat. Cells wear down as the reactor runs, and connected Multiblock Item Outputs collect spent cells. Fuel left in an old controller is returned when its GUI opens.
 
 The GUI also displays stored energy, coolant, temperature, and reactor status. Each Reactor Core column needs a Control Rod above it, which can be inserted to throttle that column. Carbon Moderators between cores improve fuel efficiency and reduce heat, while adjacent Neutron Reflectors increase output. A Fluid Input anywhere on the reactor shell supplies all Coolant Channels; Heat Conductors can link core heat to those channels from up to four blocks away. The Permafrost Upgrade reduces coolant demand, while the Reactor Upgrade increases energy produced.
 
-The gamerule `disableMeltdowns` disables reactor meltdowns.
+### Shutdown and coolant recovery
+
+The Reactor Computer has **SCRAM** and **Reset** buttons. Reaching 1,100 °C automatically trips the reactor and inserts every control rod. A trip stops new FE and neutron flux generation and persists across world reloads. Stored FE remains available for cooling equipment. Residual heat continues to build until it decays, so maintain coolant flow after a shutdown.
+
+Reset is available once the reactor is valid, at or below 500 °C, and every control rod is fully inserted. After resetting, withdraw the rods deliberately to restore power. If a tripped reactor remains at 1,200 °C or hotter for 100 ticks, a core can become radioactive debris. The `disableMeltdowns` gamerule prevents this damage.
+
+Optional Multiblock Fluid Output hatches have two functions depending on placement.
+
+- On the roof, the hatch exports Neutron Flux. Each mB consumes 1,024 FE of the reactor's generated power (half the standalone Neutron Flux Chamber cost), with throughput limited by its active fuel rods. Pipe this into chemical reactors to make fissile Azurine, fissile Chlorophyte and Neutronic Redstone.
+- On the sides or floor, the hatch exports Hot Coolant. Each mB of water used to cool the reactor becomes one mB of Hot Coolant. A full 64,000 mB output tank prevents further water cooling. Route it into a Heat Exchanger and recycle the water through a turbine loop. Nitrogen continues to work as a consumable coolant.
+
+Both ports are optional. Existing reactor builds continue to work without them.
+
+### Spent fuel recovery
+
+The Fluid Chemical Reaction Chamber or Mega Chemical Reaction Chamber can cool and recycle all seven fuel-cell variants. Use item output hatches to evacuate hot spent cells into shielded storage or an automated chemical line.
+
+| Process | Input | Output |
+|---|---|---|
+| Cool spent fuel | 1 hot spent cell + 250 mB water | 1 cooled cell of the same fuel type + 250 mB hot coolant |
+| Reprocess | 3 matching cooled cells + 750 mB sulfuric acid | 1 recovered fuel material + 750 mB radioactive slurry |
+| Dark Matter recovery | 12 cooled Dark Matter cells + 3,000 mB sulfuric acid | 1 Dark Matter + 3,000 mB radioactive slurry |
+| Vitrify slurry | 250 mB radioactive slurry + 1 glass | 1 vitrified nuclear waste |
+| Vitrify solid waste | 1 Blutonium Waste + 1 glass + 100 mB water | 1 vitrified nuclear waste |
+
+The recovered material depends on the original fuel: Blutonium, Pure Blutonium, Overtonium, fissile Azurine, fissile Chlorophyte, Dark Matter or Neutronic Redstone. Legacy component-less spent cells recycle through the Blutonium route. Radioactive slurry cannot be purged from the chemical chamber. Move it to a shielded cask or vitrify it.
+
+Shielded Waste Drums hold 27 stacks and support item pipes and hoppers. Reinforced Concrete, Ferrosteel and reactor casing blocks attenuate radiation through walls. Hot spent fuel and radioactive slurry emit more radiation than cooled or vitrified waste. Use a powered Geiger Counter to monitor the surrounding field and accumulated dose before handling spent fuel.
+
+### Industrial radiation containment
+
+The Shielded Fluid Cask holds 64,000 mB and limits its contents' radiation emission to 0.01% of the unshielded amount. It connects to ordinary fluid capabilities, supports containers and exposes a comparator output for fill level. Casks retain their actual liquid and shielding when recovered as an item.
+
+Radioactive slurry in ordinary pipe buffers, pumps and junctions contributes to ambient radiation, including when those unshielded fluid inventories are packed and transported. Blutonium deposits and their associated radioactive gangue also contribute to the surrounding dose. Use sealed fluid paths, shielding walls and casks near fuel reprocessing or ore treatment.
+
+The Radiation Monitor samples the local field every 20 ticks. It provides a redstone alarm when its selected threshold is reached. Sneak-use cycles thresholds 6, 20 and 50; right-click reads the current radiation and threshold. A comparator reports the measured field at one signal level per five radiation units (up to 15). Connect the alarm to pumps or other redstone-controlled machinery to stop fluid transfer during elevated radiation.
+
+### Reactor safety controller
+
+Craft the Reactor Safety Controller using metallurgical and hydraulic research reports. Link it to a Reactor Computer within 64 blocks using a Link Card. Place it adjacent to a fluid input hatch bound to that reactor, then supply its separate 32,000 mB emergency reserve with water or nitrogen.
+
+Sneak-use the controller to select a trip temperature of 850, 950 or 1,050. It latches SCRAM at the selected temperature, after 40 ticks of sustained coolant limitation, when hot containment becomes invalid, or when it receives a redstone stop signal from below. The latch provides an alarm signal and delivers reserve coolant through the adjacent hatch at up to 1,000 mB per tick. The comparator measures reserve fill. Reset the latch with sneak-use once the reactor is cold, already SCRAMmed and the external stop signal is clear. Restart the reactor separately at its computer.
+
+Use paper on the safety controller after at least 4,000 mB of reserve coolant has been delivered and the reactor is cold and SCRAMmed. The resulting Nuclear Safety Report unlocks Neutron Shield blocks, which transmit 2% of radiation through each block. Excess solid reactor waste is retained internally until the output has space. Fission pauses under this waste backpressure while cooling and residual heat processing continue.
 
 ## Late-Game Power
 
@@ -185,19 +290,9 @@ Star durability cannot be enchanted or repaired by combining stars in a crafting
 
 ### Zero Point
 
-Unlimited power.
+Zero Point is ultimate endgame energy. Its three intersecting containment rings occupy a 49 × 49 × 49 build volume with 2,424 required blocks. Four Stellar Stabilizer Assemblies, a fresh Zero Star and 4 billion FE commission the controller. After synchronization, the four external energy output ports share a default generation budget of 16,384,000 FE/t without ongoing fuel or coolant.
 
-Zero Point is ultimate endgame energy. It is a massive multiblock with a diameter of 25 blocks and a material list including:
-
-- 1 Zero Point
-- 1 Zero Point Core
-- 52 Carbon Machine Frames
-- 174 Carbon Fiber Blocks
-- 15 Carbon Fiber Glass
-
-Once built, it generates FE without fuel or coolant.
-
-- Output cap: 1,024,000 FE/t per side by default.
+Upgrade the ports and connect suitable independent power networks for maximum throughput. The controller displays formation, startup charge and synchronization status. See the [stellar fabrication guide](multiblocks-and-late-game.md#zero-point) for the complete material bill, recipes and commissioning sequence.
 
 ## Plasma Generator component grid
 
@@ -205,12 +300,12 @@ The formed Plasma Generator uses a 5 by 9 GUI grid. Each slot holds one Plasma I
 
 - **Plasma Injector:** uses half its calculated Argon throughput: 4.5 mB/t base, plus 1.5 per adjacent Injector and minus 0.5 per adjacent Coil. Fractional Argon use averages across ticks. It produces one plasma unit per mB and heat equal to throughput times (1 + adjacent Injector count).
 - **Ferrosteel Heatsink:** provides up to 12 heat/t cooling to each Injector in all eight neighboring slots; multiple Heatsinks stack. Each Heatsink within those eight slots of a Coil reduces its FE conversion efficiency by 20%, down to a minimum of zero.
-- **Induction Coil:** receives an equal share of plasma from each adjacent Injector and processes at most 8 plasma/t. Each Coil adjacent to an Injector adds one extraction stack for that Injector, multiplying its processed plasma's 80,000 FE/unit conversion before Heatsink interference. Extra Coils add backpressure but also increase extraction; excess plasma is wasted.
+- **Induction Coil:** receives an equal share of plasma from each adjacent Injector and processes at most 16 plasma/t. Each Coil adjacent to an Injector adds one extraction stack for that Injector, multiplying its processed plasma's 80,000 FE/unit conversion before Heatsink interference. Extra Coils add backpressure but also increase extraction; excess plasma is wasted.
 
 While generating, Injectors also gain 1 heat per 10,000 FE/t they produce. Passive cooling removes 1 heat/t plus 1% of the slot's current heat, so operating temperature settles according to FE output and Heatsink cooling. High output or insufficient cooling can still reach the 10,000-heat rupture limit. Cooling continues while idle. Rupture vents Argon, destroys heating cores, releases plasma, and resets heat. Released plasma rises through connected air, including downward detours through bottom breaches when they lead to a higher space. It disappears upon reaching the top buildable block; below that limit, it settles and stops moving when no higher space is reachable. Installed components and stored FE remain. Breaking a running controller also releases its plasma and drops its components. Normal shutdown removes the contained plasma trail.
 
-The Argon buffer holds 10,000 mB. Injection pauses when there is insufficient Argon for a complete grid tick or the internal FE buffer is full. Unconnected Injectors still consume fuel and generate heat. Partial FE capacity discards excess output.
+The Argon buffer holds 10,000 mB. Injection pauses when there is insufficient Argon or free internal FE capacity for a complete grid tick. Unconnected Injectors still consume fuel and generate heat.
 
-Eight isolated Heatsink-Injector-Coil groups produce 5,120,000 FE/t at 64 mB Argon/t with stable heat. Use alternating rows with `H I C C I H H I C`, then an empty row, the same full row, another empty row, and `H I C C I H . . .` (H = Heatsink, I = Injector, C = Coil). Alternating group orientation keeps Coils away from Heatsinks. Clustering Injectors increases throughput and heat, while adding Coils reduces throughput and adding Heatsinks near Coils reduces efficiency. The GUI reports actual output, demand, local heat, and component interactions. Hover a component to highlight its affected slots in green; holding a component over a grid slot previews its placement range.
+Eight isolated Heatsink-Injector-Coil groups produce 2,560,000 FE/t at 32 mB Argon/t. High Flow Plasma Injectors double the group’s throughput, fuel use and output, reaching 5,120,000 FE/t at 64 mB Argon/t for eight groups. Use alternating rows with `H I C C I H H I C`, then an empty row, the same full row, another empty row, and `H I C C I H . . .` (H = Heatsink, I = Injector, C = Coil). Alternating group orientation keeps Coils away from Heatsinks. Clustering Injectors increases throughput and heat, while adding Coils reduces throughput and adding Heatsinks near Coils reduces efficiency. The GUI reports actual output, demand, local heat, and component interactions. Hover a component to highlight its affected slots in green; holding a component over a grid slot previews its placement range.
 
 Existing generators keep their fuel and FE but start with an empty component grid. Install components before operating them.

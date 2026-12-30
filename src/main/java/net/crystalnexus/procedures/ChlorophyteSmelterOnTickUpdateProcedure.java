@@ -28,8 +28,9 @@ public class ChlorophyteSmelterOnTickUpdateProcedure {
         BlockPos pos = BlockPos.containing(x, y, z);
         if (!(level.getBlockEntity(pos) instanceof net.crystalnexus.block.entity.ChlorophyteSmelterBlockEntity machine)) return;
         machine.processing = false;
+        if (net.crystalnexus.util.MachineMaintenance.due(machine)) return;
         IItemHandler inventory = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
-        IEnergyStorage energy = machine.getEnergyStorage();
+        var energy = machine.getEnergyStorage();
         if (inventory == null) return;
         ItemStack inputStack = inventory.getStackInSlot(0);
         ItemStack outputStack = inventory.getStackInSlot(1);
@@ -79,14 +80,14 @@ public class ChlorophyteSmelterOnTickUpdateProcedure {
 			outputSpace = 0;
 		int batchCrafts = Math.min(net.crystalnexus.util.MachineUpgradeHelper.parallelCraftCount(upgrade), inputStack.getCount());
 		batchCrafts = Math.min(batchCrafts, Math.max(0, outputSpace) / perCraftOutput);
-		int energyPerCraft = Math.max(1, Math.min(energyCost, net.crystalnexus.config.CrystalnexusConfig.MACHINES.CHLOROPHYTE_SMELTER.maxExtract()));
+		int energyPerCraft = energyCost;
 		batchCrafts = Math.min(batchCrafts, energy.getEnergyStored() / energyPerCraft);
 		outputAmount = batchCrafts * perCraftOutput;
 		if (cookTime < 1)
 			cookTime = 1;
 		machine.machineSync.setDouble("maxProgress", cookTime);
 		if (recipe.isPresent() && batchCrafts > 0) {
-			if (Math.min(energyCost, net.crystalnexus.config.CrystalnexusConfig.MACHINES.CHLOROPHYTE_SMELTER.maxExtract()) <= energy.getEnergyStored()) {
+			if (energyCost <= energy.getEnergyStored()) {
 				if (outputSpace >= outputAmount && (outputStack.getItem() == (recipeResult).getItem() || outputStack.getItem() == Blocks.AIR.asItem())) {
 					if (machine.getPersistentData().getDouble("progress") < cookTime) {
 						machine.machineSync.setDouble("progress", (machine.getPersistentData().getDouble("progress") + 1));
@@ -95,6 +96,7 @@ public class ChlorophyteSmelterOnTickUpdateProcedure {
 							_level.sendParticles(ParticleTypes.DRAGON_BREATH, (x + 0.5), (y + 0.5), (z + 0.5), 1, 0.25, 0, 0.25, 0);
 					}
 					if (machine.getPersistentData().getDouble("progress") >= cookTime) {
+                        if (!(inventory instanceof IItemHandlerModifiable) || !energy.consume(energyPerCraft * batchCrafts)) return;
 						if (world instanceof ILevelExtension _ext && inventory instanceof IItemHandlerModifiable _itemHandlerModifiable) {
 							ItemStack _setstack = (recipeResult).copy();
 							_setstack.setCount((int) (outputStack.getCount() + outputAmount));
@@ -107,12 +109,6 @@ public class ChlorophyteSmelterOnTickUpdateProcedure {
 							_itemHandlerModifiable.setStackInSlot(_slotid, _stk);
 						}
 						machine.machineSync.setDouble("progress", 0);
-						if (world instanceof ILevelExtension _ext) {
-							IEnergyStorage _entityStorage = energy;
-							if (_entityStorage != null)
-								for (int craftIndex = 0; craftIndex < batchCrafts; craftIndex++)
-									_entityStorage.extractEnergy(energyPerCraft, false);
-						}
 					}
 				}
 			}

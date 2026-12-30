@@ -104,6 +104,14 @@ public class TooltipInfoHandler {
         addTooltip("high_flow_plasma_injector", "Consumes 2x the Argon and produces 2x the plasma and injection heat of a Plasma Injector.", "Shares Injector adjacency bonuses, Coil backpressure, and Heatsink cooling.", "Coil processing capacity still limits output and its associated heat.");
         addTooltip("ferrosteel_heatsink", "Provides up to 12 heat/t cooling to each Injector in all 8 neighboring slots.", "Cooling stacks from multiple Heatsinks.", "Reduces Induction Coil efficiency in all 8 neighboring slots by 20% (minimum 0%).");
         addTooltip("induction_coil", "Processes up to 16 plasma/t from adjacent Injectors into FE.", "Each Coil adds an extraction multiplier and backpressure to adjacent Injectors.", "Adjacent Heatsinks reduce FE conversion efficiency.");
+        addTooltip("ore_washer", "Washes crushed ore with water to recover materials and tailings.");
+        addTooltip("industrial_centrifuge", "Separates industrial materials into multiple products.");
+        addTooltip("distillation_tower", "Fractionates oil into useful fluids using heat.");
+        addTooltip("industrial_boiler", "Burns fuel to produce steam.");
+        addTooltip("heat_exchanger", "Transfers heat to produce steam.");
+        addTooltip("industrial_turbine", "Converts steam into energy and recovers condensate.");
+        addTooltip("distillation_tray", "A component of the Distillation Tower.");
+        addTooltip("industrial_turbine_rotor", "A component of the Industrial Turbine.");
 		addTooltip("maw", "Damages mobs standing on top and eats them when they die.", "Collects their drops and creates 1 biomass per mob.", "Passive: requires no energy.");
 		addTooltip("hemochanter", "Holds 32 buckets (32,000 mB) of Blood.", "Each higher enchantment level costs more Blood and FE, and takes longer.", "Randomly raises an existing enchantment to level 32.");
 		addTooltip("meteor_sword", "Hold Shift + right-click to charge, then release when ready.", "Each second adds a charge level, up to 5; your next successful hit consumes it.", "Each level doubles damage and FE use, up to 32x.", "Base hit costs 500 FE; a full charge costs 16,000 FE.", "Grants +2 blocks of reach and a wide forward sweep.", "Supports standard sword enchantments, including Sweeping Edge.");
@@ -158,7 +166,14 @@ public class TooltipInfoHandler {
 				"Every core column needs a Control Rod directly above it.");
 		addTooltip("reactor_computer",
 				"Master control block for the Reactor.",
-				"Holds fuel and upgrades, and controls the reactor.");
+				"Holds upgrades and controls every core.",
+                "SCRAM latches shutdown at 1,100 °C. Reset below 500 °C with rods inserted.");
+        addTooltip("shielded_waste_drum",
+                "27 slots of shielded radioactive material storage.",
+                "Supports automated item transfer.");
+        addTooltip("multiblock_fluid_output",
+                "In a reactor: roof ports export neutron flux.",
+                "Side and floor ports export hot coolant.");
 		addTooltip("reactor_waste_output",
 				"Outputs waste from the Reactor.",
 				"Collects Blutonium Waste produced by the reaction.");
@@ -188,7 +203,8 @@ public class TooltipInfoHandler {
 		addTooltip("zero_point",
 				"Infinite power.",
 				"Core of the full Zero Point Multiblock.",
-				"Outputs up to 1,024,000 FE/t per side.");
+				"49-block containment facility. Commission with a Zero Star and 4 billion FE.",
+				"Generates up to 16,384,000 FE/t across four output ports.");
 		addTooltip("zero_point_core",
 				"Used to craft the Zero Point Block.");
 
@@ -747,13 +763,19 @@ public class TooltipInfoHandler {
 		}
 		String[] tooltipLines = TOOLTIP_DATA.get(path);
 		boolean meteorScanner = stack.getItem() instanceof MeteorScannerItem;
-		if (tooltipLines == null && !meteorScanner) return;
+        boolean spentFuel = stack.getItem() instanceof net.crystalnexus.item.SpentReactorCellItem;
+		if (tooltipLines == null && !meteorScanner && !spentFuel) return;
 		if (Screen.hasShiftDown()) {
             if (path.equals("crystal_wrench")) {
                 event.getToolTip().add(Component.translatable("tooltip.crystalnexus.wrench.conveyor_filters").withStyle(ChatFormatting.GRAY));
                 event.getToolTip().add(Component.translatable("tooltip.crystalnexus.wrench.scanner").withStyle(ChatFormatting.LIGHT_PURPLE));
             }
-			if (meteorScanner) {
+            if (spentFuel) {
+                ResourceLocation origin = stack.get(net.crystalnexus.init.CrystalnexusModDataComponents.SPENT_FUEL_ORIGIN.get());
+                if (origin == null) origin = ResourceLocation.parse("crystalnexus:blutonium_fuel_cell");
+                event.getToolTip().add(Component.translatable("tooltip.crystalnexus.spent_fuel_origin", BuiltInRegistries.ITEM.get(origin).getDescription()).withStyle(ChatFormatting.GRAY));
+                event.getToolTip().add(Component.translatable(path.equals("spent_reactor_cell") ? "tooltip.crystalnexus.hot_spent_fuel" : "tooltip.crystalnexus.cooled_spent_fuel").withStyle(ChatFormatting.GRAY));
+            } else if (meteorScanner) {
 				event.getToolTip().add(Component.translatable("tooltip.crystalnexus.meteor_scanner",
 						MeteorScannerItem.RANGE, MeteorScannerItem.SCAN_COST).withStyle(ChatFormatting.GRAY));
 			} else for (String line : tooltipLines) {

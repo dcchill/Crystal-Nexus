@@ -109,15 +109,35 @@ How to use it:
 
 ## Fluid Logistics
 
-### Pipe Straight
+### Fluid pipes
 
-Standard fluid pipe segment.
+| Pipe | Shared segment capacity | Fluid compatibility |
+| --- | ---: | --- |
+| Copper Fluid Pipe | 1,250 mB/t | Low pressure and non-corrosive fluids |
+| Pipe Straight (Crystal) | 5,000 mB/t | Sealed for pressurized and corrosive fluids |
+| Ferrosteel Pressure Pipe | 10,000 mB/t | Sealed for pressurized and corrosive fluids |
+
+Pipe segments connect in all six directions. A route's capacity is limited by its weakest segment, and simultaneous sources share each segment's transfer allowance. Fluid takes one tick per pipe to arrive. Copper rejects high-pressure steam, neutron flux, sulfuric acid, acidic slurry and radioactive slurry. These classifications are defined by fluid tags and can be extended by data packs. An incompatible or disconnected route holds back fluid safely. Accepted in-transit fluid survives saving, rerouting and ordinary block recovery.
+
+When loading older worlds, a copper pipe with incompatible fluid already in its saved buffer can flush that residue into a compatible route. It rejects additional incompatible fluid.
+
+Use a Crystal Wrench on the appropriate arm to configure automatic, input or output mode. Wrench inspection displays actual transfer over the last twenty ticks in mB/s, maximum segment capacity and buffered fluid.
 
 ### Pipe Junction
 
-Works like a splitter/corner for pipes. It does not push fluid to nearby machines or tanks.
+The junction is a 6,000 mB buffer tank. Use connected pipe segments for corners or branches, and a junction when you need intermediate storage.
 
-Use junctions for turns and branches. Pipe Junctions do not push fluid into nearby machines or tanks, so plan around the pipes or machines that handle insertion.
+### Industrial fluid pumps
+
+The Azurine Industrial Fluid Pump accepts fluid through its rear and discharges it through its marked front. It stores 32,000 mB and 64,000 FE, and spends 1 FE per 10 mB discharged (rounded up per transfer). Both active transfers and external capability calls share the selected rate. Sneak-right-click with an empty hand to cycle 250, 1,250 and 5,000 mB/t. The Ferrosteel Industrial Fluid Pump also supports 10,000 mB/t. Its comparator output reflects the buffer fill level, and a redstone signal disables both intake and discharge.
+
+Right-click to inspect the rate, charge, fluid buffer and measured throughput. The pump can connect two separately routed pipe networks for regulation. Upstream machinery can fill its inlet while the downstream side is blocked until the buffer is full.
+
+### Hydraulic research
+
+Build an Azurine Industrial Fluid Pump using an Azurine Impeller Pump, machine frame, rubber, pipe segments and Carbon Chip. Discharge at least 16,000 mB of pressurized fluid and 16,000 mB of corrosive fluid through the pump. For example, use high-pressure steam from an industrial boiler and sulfuric acid from chemical processing. Inspection displays accumulated test volumes, which persist across saves.
+
+Once both volumes are measured, right-click the pump with paper to produce a Hydraulic Calibration Report. The report is consumed in manufacturing a Ferrosteel Industrial Fluid Pump, together with a Carbon Impeller Pump, Ferrosteel frame, pressure pipes, rubber and Omega Chip. Repeat the calibration to manufacture additional reports. The test fluids remain available in your downstream storage.
 
 ## Teleport and Linking
 
@@ -202,3 +222,10 @@ How to use it:
 1. Link cards to machines that produce outputs.
 2. Put those cards in the Link Card row.
 3. Pull collected items from the output buffer row with hoppers, belts, pipes, or other automation.
+
+
+## Factory monitoring and production planning
+
+Use a Link Card to select a loaded machine, then use the card on a Factory Monitor. It tracks up to 16 machines in the same dimension within 128 blocks. Sneak-use the linked card to remove its link. Interact with the monitor to see operating status and fault counts. Its redstone signal indicates a fault, and its comparator indicates the number of faulted links up to 15. Unloaded machines are reported as unavailable. The monitor refreshes once a second.
+
+The Depot CLI Terminal supports `plan <item> <amount>` for a read-only preview of recipe routes, stock demand and estimated production work. Use `factory` to inspect machines connected to the Depot network, or `factory blocked` to filter the list to equipment reporting faults. See the [Depot CLI guide](../docs/depot_cli.md) for command details.

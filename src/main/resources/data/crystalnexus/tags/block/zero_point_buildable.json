@@ -3,6 +3,13 @@
   "values": [
     "crystalnexus:carbon_machine_frame",
     "crystalnexus:carbon_glass",
-    "crystalnexus:carbon_block"
+    "crystalnexus:carbon_block",
+    "crystalnexus:obsidrax_block",
+    "crystalnexus:hyper_machine_frame",
+    "crystalnexus:electromagnet",
+    "crystalnexus:zero_point_field_coil",
+    "crystalnexus:stellar_stabilizer_assembly",
+    "crystalnexus:machine_energy_input",
+    "crystalnexus:machine_energy_output"
   ]
 }

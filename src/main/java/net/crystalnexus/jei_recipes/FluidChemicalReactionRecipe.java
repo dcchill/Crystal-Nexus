@@ -90,6 +90,7 @@ public class FluidChemicalReactionRecipe implements CrystalNexusRecipe {
     private final Optional<TaggedItemOutput> taggedItemOutput;
     private final int itemInput1Count;
     private final int itemInput2Count;
+    private final float itemOutputChance;
 
     public FluidChemicalReactionRecipe(Optional<FluidAmount> fluidInput1, Optional<FluidAmount> fluidInput2,
                                        Optional<Ingredient> itemInput1, Optional<Ingredient> itemInput2,
@@ -102,6 +103,15 @@ public class FluidChemicalReactionRecipe implements CrystalNexusRecipe {
                                        Optional<Ingredient> itemInput1, Optional<Ingredient> itemInput2,
                                        Optional<FluidAmount> fluidOutput, Optional<ItemStack> itemOutput,
                                        Optional<TaggedItemOutput> taggedItemOutput, int itemInput1Count, int itemInput2Count) {
+        this(fluidInput1, fluidInput2, itemInput1, itemInput2, fluidOutput, itemOutput, taggedItemOutput,
+            itemInput1Count, itemInput2Count, 1f);
+    }
+
+    public FluidChemicalReactionRecipe(Optional<FluidAmount> fluidInput1, Optional<FluidAmount> fluidInput2,
+                                       Optional<Ingredient> itemInput1, Optional<Ingredient> itemInput2,
+                                       Optional<FluidAmount> fluidOutput, Optional<ItemStack> itemOutput,
+                                       Optional<TaggedItemOutput> taggedItemOutput, int itemInput1Count, int itemInput2Count,
+                                       float itemOutputChance) {
         this.fluidInput1 = fluidInput1;
         this.fluidInput2 = fluidInput2;
         this.itemInput1 = itemInput1;
@@ -111,12 +121,14 @@ public class FluidChemicalReactionRecipe implements CrystalNexusRecipe {
         this.taggedItemOutput = taggedItemOutput;
         this.itemInput1Count = Math.max(1, itemInput1Count);
         this.itemInput2Count = Math.max(1, itemInput2Count);
+        this.itemOutputChance = itemOutputChance;
     }
 
     public Optional<FluidAmount> fluidInput(int tank) { return tank == 0 ? fluidInput1 : fluidInput2; }
     public Optional<Ingredient> itemInput(int slot) { return slot == 0 ? itemInput1 : itemInput2; }
     public int itemInputCount(int slot) { return slot == 0 ? itemInput1Count : itemInput2Count; }
     public Optional<FluidAmount> fluidOutput() { return fluidOutput; }
+    public float itemOutputChance() { return itemOutputChance; }
     public Optional<ItemStack> itemOutput() {
         return itemOutput.map(ItemStack::copy)
             .or(() -> taggedItemOutput.map(TaggedItemOutput::stack).filter(stack -> !stack.isEmpty()));
@@ -151,7 +163,8 @@ public class FluidChemicalReactionRecipe implements CrystalNexusRecipe {
             ItemStack.STRICT_CODEC.optionalFieldOf("item_output").forGetter(recipe -> recipe.itemOutput),
             TaggedItemOutput.CODEC.optionalFieldOf("item_output_tag").forGetter(recipe -> recipe.taggedItemOutput),
             Codec.INT.optionalFieldOf("item_input_1_count", 1).forGetter(recipe -> recipe.itemInput1Count),
-            Codec.INT.optionalFieldOf("item_input_2_count", 1).forGetter(recipe -> recipe.itemInput2Count)
+            Codec.INT.optionalFieldOf("item_input_2_count", 1).forGetter(recipe -> recipe.itemInput2Count),
+            Codec.floatRange(0f, 1f).optionalFieldOf("item_output_chance", 1f).forGetter(FluidChemicalReactionRecipe::itemOutputChance)
         ).apply(instance, FluidChemicalReactionRecipe::new)).flatXmap(Serializer::validate, DataResult::success);
         public static final StreamCodec<RegistryFriendlyByteBuf, FluidChemicalReactionRecipe> STREAM_CODEC =
             StreamCodec.of(Serializer::encode, Serializer::decode);
@@ -174,6 +187,7 @@ public class FluidChemicalReactionRecipe implements CrystalNexusRecipe {
             });
             buffer.writeVarInt(recipe.itemInput1Count);
             buffer.writeVarInt(recipe.itemInput2Count);
+            buffer.writeFloat(recipe.itemOutputChance);
         }
 
         private static FluidChemicalReactionRecipe decode(RegistryFriendlyByteBuf buffer) {
@@ -181,11 +195,12 @@ public class FluidChemicalReactionRecipe implements CrystalNexusRecipe {
                 readIngredient(buffer), readFluid(buffer),
                 buffer.readBoolean() ? Optional.of(ItemStack.STREAM_CODEC.decode(buffer)) : Optional.empty(),
                 buffer.readBoolean() ? Optional.of(new TaggedItemOutput(buffer.readResourceLocation(), buffer.readVarInt())) : Optional.empty(),
-                buffer.readVarInt(), buffer.readVarInt());
+                buffer.readVarInt(), buffer.readVarInt(), buffer.readFloat());
         }
 
         private static DataResult<FluidChemicalReactionRecipe> validate(FluidChemicalReactionRecipe recipe) {
-            return recipe.fluidOutput.isEmpty() && recipe.itemOutput.isEmpty() && recipe.taggedItemOutput.isEmpty()
+            return recipe.fluidOutput.isEmpty() && (recipe.itemOutputChance < 1f
+                || recipe.itemOutput.isEmpty() && recipe.taggedItemOutput.isEmpty())
                 ? DataResult.error(() -> "Fluid chemical reaction recipes require output, item_output, or item_output_tag")
                 : DataResult.success(recipe);
         }

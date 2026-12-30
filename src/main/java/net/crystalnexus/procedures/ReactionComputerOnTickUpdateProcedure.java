@@ -1,150 +1,59 @@
 package net.crystalnexus.procedures;
 
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.common.extensions.ILevelExtension;
-import net.neoforged.neoforge.capabilities.Capabilities;
-
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.Direction;
-import net.minecraft.core.BlockPos;
-
+import net.crystalnexus.block.entity.ReactionChamberComputerBlockEntity;
 import net.crystalnexus.init.CrystalnexusModItems;
-import net.crystalnexus.init.CrystalnexusModBlocks;
 import net.crystalnexus.util.EeMatterEconomy;
+import net.crystalnexus.util.MachineUpgradeHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
-public class ReactionComputerOnTickUpdateProcedure {
-	public static void execute(LevelAccessor world, double x, double y, double z) {
-        if (world.isClientSide()) return;
-        ItemStack upgrade = itemFromBlockInventory(world, BlockPos.containing(x, y, z), 1);
-        int steps = net.crystalnexus.util.MachineUpgradeHelper.parallelCraftCount(upgrade);
-        for (int step = 0; step < steps; step++) executeStep(world, x, y, z);
+public final class ReactionComputerOnTickUpdateProcedure {
+    public static void execute(LevelAccessor world, double x, double y, double z) {
+        BlockPos pos = BlockPos.containing(x, y, z);
+        if (!(world instanceof ServerLevel level) || !(level.getBlockEntity(pos) instanceof ReactionChamberComputerBlockEntity machine)) return;
+        var structure = ReactionBlocksCheckerProcedure.executeFromController(world, pos);
+        var data = machine.getPersistentData();
+        var previous = data.copy();
+        boolean due = net.crystalnexus.util.MachineMaintenance.due(machine);
+        int animation = structure == null || due ? 1 : 2;
+        var state = machine.getBlockState();
+        if (state.getBlock().getStateDefinition().getProperty("blockstate") instanceof IntegerProperty property
+                && property.getPossibleValues().contains(animation) && state.getValue(property) != animation)
+            level.setBlock(pos, state.setValue(property, animation), 3);
+        if (structure == null) {
+            data.putDouble("progress", 0);
+            data.remove("reactionGeometry");
+        } else {
+            int output = CenteredMultiblockDimensions.reactionOutputMultiplier(structure.minBounds, structure.maxBounds);
+            int energy = EeMatterEconomy.creationCost(output);
+            ItemStack upgrade = machine.getItem(1);
+            int duration = (int) Math.ceil(MachineUpgradeHelper.processingTime(upgrade, 50, 25, 5));
+            String geometry = structure.minBounds + ":" + structure.maxBounds + ":" + duration;
+            if (!geometry.equals(data.getString("reactionGeometry"))) {
+                data.putString("reactionGeometry", geometry);
+                data.putDouble("progress", 0);
+            }
+            data.putDouble("maxProgress", duration);
+            data.putInt("reactionCost", energy);
+            for (int step = 0; step < MachineUpgradeHelper.parallelCraftCount(upgrade) && !net.crystalnexus.util.MachineMaintenance.due(machine); step++) {
+                ItemStack current = machine.getItem(0);
+                ItemStack result = new ItemStack(CrystalnexusModItems.EE_MATTER.get(), output);
+                if (!current.isEmpty() && !ItemStack.isSameItemSameComponents(current, result)
+                    || current.getCount() + output > result.getMaxStackSize() || machine.getEnergyStorage().getEnergyStored() < energy) break;
+                double progress = data.getDouble("progress") + 1;
+                if (net.crystalnexus.util.MachineSync.isUpdateTick(level.getGameTime(), pos))
+                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, x + 0.5, y + 0.5, z + 0.5, 1, 0.5, 0, 0.5, 0);
+                if (progress >= duration && machine.getEnergyStorage().consume(energy)) {
+                    machine.setItem(0, result.copyWithCount(current.getCount() + output));
+                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, x + 0.5, y + 0.5, z + 0.5, 5, 0.5, 0, 0.5, 0);
+                    progress = 0;
+                }
+                data.putDouble("progress", progress);
+            }
+        }
+        if (!previous.equals(data)) machine.machineSync.dataChanged();
     }
-
-    private static void executeStep(LevelAccessor world, double x, double y, double z) {
-		String registry_name_dust = "";
-		String registry_name_no_namespace = "";
-		String registry_name_ore = "";
-		String registry_name = "";
-		String registry_name_nugget = "";
-		int outputAmount;
-		double cookTime = 0;
-		double energy = 0;
-		BlockPos controllerPos = BlockPos.containing(x, y, z);
-		CenteredMultiblockValidator.Link structure = ReactionBlocksCheckerProcedure.executeFromController(world, controllerPos);
-		outputAmount = structure == null ? 1 : CenteredMultiblockDimensions.reactionOutputMultiplier(structure.minBounds, structure.maxBounds);
-		energy = EeMatterEconomy.creationCost(outputAmount);
-		ItemStack upgrade = itemFromBlockInventory(world, controllerPos, 1);
-
-		cookTime = net.crystalnexus.util.MachineUpgradeHelper.processingTime(upgrade, 50, 25, 5);
-		if (!world.isClientSide()) {
-			BlockEntity blockEntity = world.getBlockEntity(controllerPos);
-			if (blockEntity != null) blockEntity.getPersistentData().putDouble("maxProgress", cookTime);
-			if (world instanceof Level level) {
-				BlockState state = world.getBlockState(controllerPos);
-				level.sendBlockUpdated(controllerPos, state, state, 3);
-			}
-		}
-		if (getBlockNBTLogic(world, BlockPos.containing(x, y, z), "canOpenInventory") == true) {
-			{
-				int _value = 2;
-				BlockPos _pos = BlockPos.containing(x, y, z);
-				BlockState _bs = world.getBlockState(_pos);
-				if (_bs.getBlock().getStateDefinition().getProperty("blockstate") instanceof IntegerProperty _integerProp && _integerProp.getPossibleValues().contains(_value))
-					world.setBlock(_pos, _bs.setValue(_integerProp, _value), 3);
-			}
-			if ((itemFromBlockInventory(world, BlockPos.containing(x, y, z), 0).copy()).getItem() == CrystalnexusModItems.EE_MATTER.get() || (itemFromBlockInventory(world, BlockPos.containing(x, y, z), 0).copy()).getItem() == Blocks.AIR.asItem()) {
-				int maxStackSize = new ItemStack(CrystalnexusModItems.EE_MATTER.get()).getMaxStackSize();
-				if (maxStackSize - itemFromBlockInventory(world, controllerPos, 0).getCount() >= outputAmount) {
-					if (energy <= getEnergyStored(world, BlockPos.containing(x, y, z), null)) {
-						if (getBlockNBTNumber(world, BlockPos.containing(x, y, z), "progress") < getBlockNBTNumber(world, BlockPos.containing(x, y, z), "maxProgress")) {
-							if (!world.isClientSide()) {
-								BlockPos _bp = BlockPos.containing(x, y, z);
-								BlockEntity _blockEntity = world.getBlockEntity(_bp);
-								BlockState _bs = world.getBlockState(_bp);
-								if (_blockEntity != null)
-									_blockEntity.getPersistentData().putDouble("progress", (getBlockNBTNumber(world, BlockPos.containing(x, y, z), "progress") + 1));
-								if (world instanceof Level _level)
-									_level.sendBlockUpdated(_bp, _bs, _bs, 3);
-							}
-							if (world instanceof ServerLevel _level)
-								_level.sendParticles(ParticleTypes.ELECTRIC_SPARK, (x + 0.5), (y + 0.5), (z + 0.5), 1, 0.5, 0, 0.5, 0);
-						}
-						if (getBlockNBTNumber(world, BlockPos.containing(x, y, z), "progress") >= getBlockNBTNumber(world, BlockPos.containing(x, y, z), "maxProgress")) {
-							if (!world.isClientSide()) {
-								BlockPos _bp = BlockPos.containing(x, y, z);
-								BlockEntity _blockEntity = world.getBlockEntity(_bp);
-								BlockState _bs = world.getBlockState(_bp);
-								if (_blockEntity != null)
-									_blockEntity.getPersistentData().putDouble("progress", 0);
-								if (world instanceof Level _level)
-									_level.sendBlockUpdated(_bp, _bs, _bs, 3);
-							}
-							if (world instanceof ILevelExtension _ext) {
-								IEnergyStorage _entityStorage = _ext.getCapability(Capabilities.EnergyStorage.BLOCK, BlockPos.containing(x, y, z), null);
-								if (_entityStorage != null)
-									_entityStorage.extractEnergy((int) energy, false);
-							}
-							if (world instanceof ServerLevel _level)
-								_level.sendParticles(ParticleTypes.ELECTRIC_SPARK, (x + 0.5), (y + 0.5), (z + 0.5), 5, 0.5, 0, 0.5, 0);
-							if (world instanceof ILevelExtension _ext && _ext.getCapability(Capabilities.ItemHandler.BLOCK, BlockPos.containing(x, y, z), null) instanceof IItemHandlerModifiable _itemHandlerModifiable) {
-								ItemStack _setstack = new ItemStack(CrystalnexusModItems.EE_MATTER.get()).copy();
-								_setstack.setCount(itemFromBlockInventory(world, controllerPos, 0).getCount() + outputAmount);
-								_itemHandlerModifiable.setStackInSlot(0, _setstack);
-							}
-						}
-					}
-				}
-			}
-		} else {
-			{
-				int _value = 1;
-				BlockPos _pos = BlockPos.containing(x, y, z);
-				BlockState _bs = world.getBlockState(_pos);
-				if (_bs.getBlock().getStateDefinition().getProperty("blockstate") instanceof IntegerProperty _integerProp && _integerProp.getPossibleValues().contains(_value))
-					world.setBlock(_pos, _bs.setValue(_integerProp, _value), 3);
-			}
-		}
-	}
-
-	private static ItemStack itemFromBlockInventory(LevelAccessor world, BlockPos pos, int slot) {
-		if (world instanceof ILevelExtension ext) {
-			IItemHandler itemHandler = ext.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
-			if (itemHandler != null)
-				return itemHandler.getStackInSlot(slot);
-		}
-		return ItemStack.EMPTY;
-	}
-
-	private static boolean getBlockNBTLogic(LevelAccessor world, BlockPos pos, String tag) {
-		BlockEntity blockEntity = world.getBlockEntity(pos);
-		if (blockEntity != null)
-			return blockEntity.getPersistentData().getBoolean(tag);
-		return false;
-	}
-
-	public static int getEnergyStored(LevelAccessor level, BlockPos pos, Direction direction) {
-		if (level instanceof ILevelExtension levelExtension) {
-			IEnergyStorage energyStorage = levelExtension.getCapability(Capabilities.EnergyStorage.BLOCK, pos, direction);
-			if (energyStorage != null)
-				return energyStorage.getEnergyStored();
-		}
-		return 0;
-	}
-
-	private static double getBlockNBTNumber(LevelAccessor world, BlockPos pos, String tag) {
-		BlockEntity blockEntity = world.getBlockEntity(pos);
-		if (blockEntity != null)
-			return blockEntity.getPersistentData().getDouble(tag);
-		return -1;
-	}
 }

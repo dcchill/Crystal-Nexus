@@ -31,5 +31,7 @@
   "output": {
     "id": "crystalnexus:energized_silicon",
     "count": 4
-  }
+  },
+  "energy_cost": 32768,
+  "duration": 100
 }

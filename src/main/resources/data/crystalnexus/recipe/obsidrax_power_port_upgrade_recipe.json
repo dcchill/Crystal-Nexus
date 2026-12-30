@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "pcp",
+    "bmb",
+    "pcp"
+  ],
+  "key": {
+    "p": {
+      "item": "crystalnexus:obsidrax_sheet"
+    },
+    "c": {
+      "item": "crystalnexus:hyper_energy_cable"
+    },
+    "b": {
+      "item": "crystalnexus:obsidrax_machine_bolt"
+    },
+    "m": {
+      "item": "crystalnexus:omega_chip"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:obsidrax_power_port_upgrade",
+    "count": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "sbs",
+    "pip",
+    "shs"
+  ],
+  "key": {
+    "s": {
+      "item": "crystalnexus:ferrosteel_sheet"
+    },
+    "b": {
+      "item": "crystalnexus:ferrosteel_bearing"
+    },
+    "p": {
+      "item": "crystalnexus:carbon_fiber"
+    },
+    "i": {
+      "item": "crystalnexus:carbon_impeller_pump"
+    },
+    "h": {
+      "item": "crystalnexus:hydraulic_calibration_report"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:ferrosteel_extraction_head",
+    "count": 1
+  }
+}

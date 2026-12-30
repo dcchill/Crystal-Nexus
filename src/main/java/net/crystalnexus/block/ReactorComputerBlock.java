@@ -144,6 +144,16 @@ public class ReactorComputerBlock extends Block implements EntityBlock {
 			BlockEntity blockEntity = world.getBlockEntity(pos);
 			if (blockEntity instanceof ReactorComputerBlockEntity be) {
 				Containers.dropContents(world, pos, be);
+				if (!world.isClientSide()) {
+					int pending = Math.max(0, be.getPersistentData().getInt("pendingWaste"));
+					be.getPersistentData().remove("pendingWaste");
+					while (pending > 0) {
+						int count = Math.min(64, pending);
+						Containers.dropItemStack(world, pos.getX(), pos.getY(), pos.getZ(),
+							new ItemStack(net.crystalnexus.init.CrystalnexusModItems.BLUTONIUM_WASTE.get(), count));
+						pending -= count;
+					}
+				}
 				world.updateNeighbourForOutputSignal(pos, this);
 			}
 			super.onRemove(state, world, pos, newState, isMoving);

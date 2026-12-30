@@ -40,5 +40,7 @@
   "output": {
     "id": "crystalnexus:omega_chip",
     "count": 1
-  }
+  },
+  "energy_cost": 524288,
+  "duration": 200
 }

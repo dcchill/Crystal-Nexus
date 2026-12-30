@@ -1,242 +1,148 @@
 package net.crystalnexus.procedures;
 
-import net.crystalnexus.util.MachineUpgradeHelper;
-
-import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.common.extensions.ILevelExtension;
-import net.neoforged.neoforge.capabilities.Capabilities;
-
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.NonNullList;
-import net.minecraft.core.Direction;
-import net.minecraft.core.BlockPos;
-
-import net.crystalnexus.jei_recipes.CircuitPressingRecipe;
-import net.crystalnexus.jei_recipes.TitaniumCarbideCircuitPressRecipe;
+import net.crystalnexus.assembly.AssemblyLineMachine;
+import net.crystalnexus.block.CircuitPressBlock;
 import net.crystalnexus.block.entity.CircuitPressBlockEntity;
 import net.crystalnexus.init.CrystalnexusModBlocks;
-import net.crystalnexus.block.CircuitPressBlock;
+import net.crystalnexus.jei_recipes.CircuitPressingRecipe;
+import net.crystalnexus.jei_recipes.FluidChemicalReactionRecipe;
+import net.crystalnexus.jei_recipes.TitaniumCarbideCircuitPressRecipe;
 import net.crystalnexus.processing.MachineTier;
+import net.crystalnexus.util.MachineItemStorage;
+import net.crystalnexus.util.MachineSync;
+import net.crystalnexus.util.MachineUpgradeHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LevelAccessor;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.extensions.ILevelExtension;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
+public final class CircuitPressOnTickUpdateProcedure {
+    public static final int BASE_ENERGY = 2048;
+    private static final String ACTIVE_RECIPE = "circuitPressRecipe";
 
-public class CircuitPressOnTickUpdateProcedure {
-	public static void execute(LevelAccessor world, double x, double y, double z) {
-        var machine = world.getBlockEntity(net.minecraft.core.BlockPos.containing(x, y, z));
-        net.crystalnexus.util.MachineUpgradeHelper.processParallel(machine, net.crystalnexus.util.MachineUpgradeHelper.parallelCraftCount(net.crystalnexus.util.MachineUpgradeHelper.upgrades(machine, 3, 4)), () -> executeSingle(world, x, y, z));
-    }
+    private CircuitPressOnTickUpdateProcedure() {}
 
-    private static boolean executeSingle(LevelAccessor world, double x, double y, double z) {
-        boolean completed = false;
-        if (!(world instanceof Level level) || level.isClientSide()) return false;
+    private record Match(ResourceLocation id, ItemStack output, int inputCount, int materialCount,
+                         FluidChemicalReactionRecipe.FluidAmount fluid, boolean advanced) {}
+
+    public static void execute(LevelAccessor world, double x, double y, double z) {
+        if (!(world instanceof ServerLevel level)) return;
         BlockPos pos = BlockPos.containing(x, y, z);
-        if (!(level.getBlockEntity(pos) instanceof net.crystalnexus.block.entity.CircuitPressBlockEntity machine)) return false;
-        IItemHandler inventory = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null);
-        IEnergyStorage energy = machine.getEnergyStorage();
-        if (inventory == null) return false;
-        ItemStack inputStack = inventory.getStackInSlot(0);
-        ItemStack outputStack = inventory.getStackInSlot(1);
-        ItemStack materialStack = inventory.getStackInSlot(2);
-
-        var upgrade = MachineUpgradeHelper.upgrades(machine, 3, 4);
-		double cookTime = 0;
-		double outputAmount = 0;
-		outputAmount = 1;
-		BlockPos pressPos = pos;
-		boolean batchPress = world.getBlockState(pressPos).is(CrystalnexusModBlocks.TITANIUM_CARBIDE_CIRCUIT_PRESS.get());
-		boolean craftingThisTick = false;
-		int batchSize = 1;
-		outputAmount = batchSize;
-
-		if (!batchPress && net.crystalnexus.util.MachineAnimationHelper.shouldIdle(world, pos, machine.getPersistentData().getDouble("progress"))) {
-			{
-				int _value = 1;
-				BlockPos _pos = pos;
-				BlockState _bs = world.getBlockState(_pos);
-				if (_bs.getBlock().getStateDefinition().getProperty("blockstate") instanceof IntegerProperty _integerProp && _integerProp.getPossibleValues().contains(_value) && _bs.getValue(_integerProp) != _value)
-					world.setBlock(_pos, _bs.setValue(_integerProp, _value), 3);
-			}
-		} else if (!batchPress) {
-			{
-				int _value = 2;
-				BlockPos _pos = pos;
-				BlockState _bs = world.getBlockState(_pos);
-				if (_bs.getBlock().getStateDefinition().getProperty("blockstate") instanceof IntegerProperty _integerProp && _integerProp.getPossibleValues().contains(_value) && _bs.getValue(_integerProp) != _value)
-					world.setBlock(_pos, _bs.setValue(_integerProp, _value), 3);
-			}
-		}
-
-		cookTime = MachineUpgradeHelper.processingTime(upgrade, 100, 75, 50);
-
-		
-        int energyCost = MachineUpgradeHelper.energyCost(machine.getBlockState(), upgrade, 2048);
-        cookTime = MachineUpgradeHelper.cookTime(upgrade, cookTime);
-		cookTime = MachineTier.from(world.getBlockState(pressPos)).processingTime(cookTime);
-
-		if (cookTime < 1)
-			cookTime = 1;
-
-		machine.machineSync.setDouble("maxProgress", cookTime);
-
-		var assigned = net.crystalnexus.assembly.AssemblyLineMachine.assignedRecipe(machine);
-		TitaniumCarbideCircuitPressRecipe advancedRecipe = null;
-		if (batchPress) {
-			for (var holder : level.getRecipeManager().getAllRecipesFor(TitaniumCarbideCircuitPressRecipe.Type.INSTANCE)) {
-				var recipe = holder.value();
-				if (recipe.itemInput(0).isPresent() && recipe.itemInput(0).get().test(inputStack)
-						&& recipe.itemInput(1).map(ingredient -> ingredient.test(materialStack)).orElse(true)
-						&& recipe.fluidInput(0).isPresent()
-						&& recipe.fluidInput(0).get().matches(machine.getNitrogenTank().getFluid())) {
-					advancedRecipe = recipe;
-					break;
-				}
-			}
-		}
-		ItemStack _cn_result = ItemStack.EMPTY;
-		if (advancedRecipe != null) {
-			_cn_result = advancedRecipe.getResultItem(null).copy();
-		} else {
-			for (var holder : level.getRecipeManager().getAllRecipesFor(CircuitPressingRecipe.Type.INSTANCE)) {
-				if (assigned != null && !assigned.equals(holder.id())) continue;
-				var ingredients = holder.value().getIngredients();
-				if (ingredients.get(0).test(inputStack) && ingredients.get(1).test(materialStack)) {
-					_cn_result = holder.value().getResultItem(null).copy();
-					break;
-				}
-			}
-		}
-		if (advancedRecipe != null) {
-			outputAmount = 1;
-		} else if (batchPress) {
-			batchSize = 8;
-			outputAmount = batchSize;
-		}
-
-		if (Blocks.AIR.asItem() == _cn_result.getItem()) {
-			setBatchPressState(world, pressPos, batchPress, 1);
-			return false;
-		}
-
-		
-		int resultCount = _cn_result.getCount();
-        int out = (int) Math.floor(outputAmount * resultCount);
-		if (out < 0)
-			out = 0;
-
-		int realMax = net.crystalnexus.util.MachineItemStorage.slotLimit(machine, 1, _cn_result);
-
-		int current = outputStack.getCount();
-		int spaceLeft = Math.max(0, realMax - current);
-
-		if (batchPress && advancedRecipe == null) {
-			batchSize = CircuitPressBatching.basicBatchSize(inputStack.getCount(),
-				materialStack.getCount(), spaceLeft, resultCount);
-			out = batchSize * resultCount;
-		} else if (out > spaceLeft)
-            return false;
-
-
-		if (!(Blocks.AIR.asItem() == _cn_result.getItem())) {
-			ItemStack _cn_input = inputStack;
-			ItemStack _cn_material = materialStack;
-			int requiredInput = advancedRecipe == null ? batchSize : advancedRecipe.itemInputCount(0);
-			int requiredMaterial = advancedRecipe == null ? batchSize
-				: advancedRecipe.itemInput(1).isPresent() ? advancedRecipe.itemInputCount(1) : 0;
-			boolean hasAdvancedFluid = advancedRecipe == null || machine.getNitrogenTank().getFluid().getAmount() >= advancedRecipe.fluidInput(0).get().amount();
-			if (_cn_input.getCount() >= requiredInput && _cn_material.getCount() >= requiredMaterial
-					&& hasAdvancedFluid
-					&& (assigned != null
-						? energyCost
-						: Math.min(energyCost, net.crystalnexus.config.CrystalnexusConfig.MACHINES.CIRCUIT_PRESS.maxExtract())) <= energy.getEnergyStored()) {
-
-				if (out > 0) {
-					if (ItemStack.isSameItemSameComponents(outputStack, _cn_result)
-							|| outputStack.getItem() == Blocks.AIR.asItem()) {
-
-						if (machine.getPersistentData().getDouble("progress") < cookTime) {
-							setBatchPressState(world, pressPos, batchPress, 2);
-							craftingThisTick = true;
-							machine.machineSync.setDouble("progress", (machine.getPersistentData().getDouble("progress") + 1));
-							if (world instanceof ServerLevel _level && net.crystalnexus.util.MachineSync.isUpdateTick(_level.getGameTime(), pos))
-								_level.sendParticles(ParticleTypes.DRAGON_BREATH, (x + 0.5), (y + 0.5), (z + 0.5), 1, 0.25, 0, 0.25, 0);
-						}
-
-						if (machine.getPersistentData().getDouble("progress") >= cookTime) {
-
-							if (world instanceof ILevelExtension _ext && inventory instanceof IItemHandlerModifiable _itemHandlerModifiable) {
-								int current2 = outputStack.getCount();
-
-								int realMax2 = net.crystalnexus.util.MachineItemStorage.slotLimit(machine, 1, _cn_result);
-
-								int newCount = Math.min(current2 + out, realMax2);
-
-								ItemStack _setstack = _cn_result.copy();
-								_setstack.setCount(newCount);
-								_itemHandlerModifiable.setStackInSlot(1, _setstack);
-							}
-
-							if (world instanceof ILevelExtension _ext && inventory instanceof IItemHandlerModifiable _itemHandlerModifiable) {
-								int _slotid = 0;
-								ItemStack _stk = _itemHandlerModifiable.getStackInSlot(_slotid).copy();
-							_stk.shrink(requiredInput);
-								_itemHandlerModifiable.setStackInSlot(_slotid, _stk);
-							}
-							if (advancedRecipe != null) {
-								machine.getNitrogenTank().drain(advancedRecipe.fluidInput(0).get().amount(), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-							}
-							if (requiredMaterial > 0 && world instanceof ILevelExtension _ext && inventory instanceof IItemHandlerModifiable _itemHandlerModifiable) {
-								int _slotid = 2;
-								ItemStack _stk = _itemHandlerModifiable.getStackInSlot(_slotid).copy();
-								_stk.shrink(requiredMaterial);
-								_itemHandlerModifiable.setStackInSlot(_slotid, _stk);
-							}
-
-							machine.machineSync.setDouble("progress", 0);
-        completed = true;
-
-							if (world instanceof ILevelExtension _ext) {
-								IEnergyStorage _entityStorage = energy;
-								if (_entityStorage != null) {
-                                    int cost = energyCost;
-                                    if (assigned != null)
-                                        net.crystalnexus.assembly.AssemblyLineMachine.consumeAssignedEnergy(_entityStorage, cost);
-                                    else _entityStorage.extractEnergy(cost, false);
-                                }
-							}
-						}
-					}
-				}
-			}
-		}
-		if (!craftingThisTick)
-			setBatchPressState(world, pressPos, batchPress, 1);
-
-		return completed;
+        if (!(level.getBlockEntity(pos) instanceof CircuitPressBlockEntity press)) return;
+        var upgrades = MachineUpgradeHelper.upgrades(press, 3, 4);
+        MachineUpgradeHelper.processParallel(press, MachineUpgradeHelper.parallelCraftCount(upgrades),
+            () -> executeSingle(level, press));
     }
 
-	private static void setBatchPressState(LevelAccessor world, BlockPos pos, boolean batchPress, int value) {
-		if (!batchPress || world.isClientSide()) return;
-		BlockState state = world.getBlockState(pos);
-		if (state.getValue(CircuitPressBlock.BLOCKSTATE) != value)
-			world.setBlock(pos, state.setValue(CircuitPressBlock.BLOCKSTATE, value), 3);
-	}
+    private static boolean executeSingle(ServerLevel level, CircuitPressBlockEntity press) {
+        if (net.crystalnexus.util.MachineMaintenance.due(press)) { setActive(level, press, false); return false; }
+        BlockPos pos = press.getBlockPos();
+        boolean ferrosteel = press.getBlockState().is(CrystalnexusModBlocks.TITANIUM_CARBIDE_CIRCUIT_PRESS.get());
+        var upgrades = MachineUpgradeHelper.upgrades(press, 3, 4);
+        double duration = MachineTier.from(press.getBlockState()).processingTime(
+            MachineUpgradeHelper.cookTime(upgrades, MachineUpgradeHelper.processingTime(upgrades, 100, 75, 50)));
+        int energyCost = MachineUpgradeHelper.energyCost(press.getBlockState(), upgrades, BASE_ENERGY);
+        press.machineSync.setDouble("maxProgress", duration);
+        var data = press.getPersistentData();
+        Match match = findRecipe(level, press, ferrosteel);
+        String recipeId = match == null ? "" : match.id().toString();
+        if (!recipeId.equals(data.getString(ACTIVE_RECIPE))) {
+            data.putString(ACTIVE_RECIPE, recipeId);
+            press.machineSync.setDouble("progress", 0);
+            press.machineSync.dataChanged();
+        }
+        if (match == null) {
+            setActive(level, press, false);
+            return false;
+        }
 
-	public static int getEnergyStored(LevelAccessor level, BlockPos pos, Direction direction) {
-		if (level instanceof ILevelExtension levelExtension) {
-			IEnergyStorage energyStorage = levelExtension.getCapability(Capabilities.EnergyStorage.BLOCK, pos, direction);
-			if (energyStorage != null)
-				return energyStorage.getEnergyStored();
-		}
-		return 0;
-	}
+        ItemStack output = press.getItem(1);
+        ItemStack result = match.output();
+        if (!output.isEmpty() && !ItemStack.isSameItemSameComponents(output, result)) {
+            setActive(level, press, false);
+            return false;
+        }
+        int space = MachineItemStorage.slotLimit(press, 1, result) - output.getCount();
+        int crafts = ferrosteel && !match.advanced()
+            ? CircuitPressBatching.basicBatchSize(press.getItem(0).getCount(), press.getItem(2).getCount(), space, result.getCount())
+            : 1;
+        crafts = Math.min(crafts, press.getEnergyStorage().getEnergyStored() / energyCost);
+        if (crafts <= 0 || space < (long) crafts * result.getCount()
+                || press.getItem(0).getCount() < (long) crafts * match.inputCount()
+                || press.getItem(2).getCount() < (long) crafts * match.materialCount()
+                || (match.fluid() != null && !match.fluid().matches(press.getNitrogenTank().getFluid()))) {
+            setActive(level, press, false);
+            return false;
+        }
+
+        double progress = data.getDouble("progress");
+        if (progress < duration) {
+            progress++;
+            setActive(level, press, true);
+            press.machineSync.setDouble("progress", progress);
+            if (MachineSync.isUpdateTick(level.getGameTime(), pos))
+                level.sendParticles(ParticleTypes.DRAGON_BREATH, pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, 1, .25, 0, .25, 0);
+        }
+        if (progress < duration) return false;
+        if (!press.getEnergyStorage().consume(energyCost * crafts)) return false;
+
+        press.setItem(0, press.getItem(0).copyWithCount(press.getItem(0).getCount() - crafts * match.inputCount()));
+        if (match.materialCount() > 0)
+            press.setItem(2, press.getItem(2).copyWithCount(press.getItem(2).getCount() - crafts * match.materialCount()));
+        if (match.fluid() != null) press.getNitrogenTank().drain(match.fluid().amount(), FluidAction.EXECUTE);
+        press.setItem(1, result.copyWithCount(output.getCount() + crafts * result.getCount()));
+        press.machineSync.setDouble("progress", 0);
+        setActive(level, press, false);
+        return true;
+    }
+
+    private static Match findRecipe(ServerLevel level, CircuitPressBlockEntity press, boolean ferrosteel) {
+        ItemStack input = press.getItem(0), material = press.getItem(2);
+        ResourceLocation assigned = AssemblyLineMachine.assignedRecipe(press);
+        if (ferrosteel && assigned == null) {
+            Match waiting = null;
+            for (var holder : level.getRecipeManager().getAllRecipesFor(TitaniumCarbideCircuitPressRecipe.Type.INSTANCE)) {
+                var recipe = holder.value();
+                if (recipe.itemInput(0).isEmpty() || !recipe.itemInput(0).get().test(input)
+                        || !recipe.itemInput(1).map(ingredient -> ingredient.test(material)).orElse(material.isEmpty())
+                        || recipe.fluidInput(0).isEmpty() || recipe.fluidInput(1).isPresent()
+                        || recipe.fluidOutput().isPresent() || recipe.itemOutput().isEmpty()) continue;
+                var fluid = recipe.fluidInput(0).get();
+                var match = new Match(holder.id(), recipe.getResultItem(level.registryAccess()), recipe.itemInputCount(0),
+                    recipe.itemInput(1).isPresent() ? recipe.itemInputCount(1) : 0, fluid, true);
+                if (fluid.matches(press.getNitrogenTank().getFluid())) return match;
+                if (waiting == null) waiting = match;
+            }
+            if (waiting != null) return waiting;
+        }
+        for (var holder : level.getRecipeManager().getAllRecipesFor(CircuitPressingRecipe.Type.INSTANCE)) {
+            if (assigned != null && !assigned.equals(holder.id())) continue;
+            var ingredients = holder.value().getIngredients();
+            if (ingredients.size() == 2 && ingredients.get(0).test(input) && ingredients.get(1).test(material))
+                return new Match(holder.id(), holder.value().getResultItem(level.registryAccess()), 1, 1, null, false);
+        }
+        return null;
+    }
+
+    private static void setActive(ServerLevel level, CircuitPressBlockEntity press, boolean active) {
+        var state = press.getBlockState();
+        int next = active ? 2 : 1;
+        if (state.hasProperty(CircuitPressBlock.BLOCKSTATE) && state.getValue(CircuitPressBlock.BLOCKSTATE) != next)
+            level.setBlock(press.getBlockPos(), state.setValue(CircuitPressBlock.BLOCKSTATE, next), 3);
+    }
+
+    public static int getEnergyStored(LevelAccessor level, BlockPos pos, Direction direction) {
+        if (level instanceof ILevelExtension extension) {
+            IEnergyStorage energy = extension.getCapability(Capabilities.EnergyStorage.BLOCK, pos, direction);
+            if (energy != null) return energy.getEnergyStored();
+        }
+        return 0;
+    }
 }

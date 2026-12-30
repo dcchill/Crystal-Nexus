@@ -2,7 +2,6 @@ package net.crystalnexus.procedures;
 
 import net.crystalnexus.util.MachineUpgradeHelper;
 import net.crystalnexus.processing.MachineTier;
-import net.crystalnexus.config.CrystalnexusConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -34,7 +33,8 @@ public class CrystalCrusherOnTickUpdateProcedure {
         Level level = world;
 		BlockPos pos = BlockPos.containing(x, y, z);
 		if (!(world.getBlockEntity(pos) instanceof CrystalCrusherBlockEntity crusher)) return;
-        IEnergyStorage energy = crusher.getEnergyStorage();
+        if (net.crystalnexus.util.MachineMaintenance.due(crusher)) { setMachineState(world, pos, 1); return; }
+        var energy = crusher.getEnergyStorage();
 		setMachineState(world, pos, net.crystalnexus.util.MachineAnimationHelper.shouldIdle(world, pos, crusher.getPersistentData().getDouble("progress")) ? 1 : 2);
 
 		var upgrade = MachineUpgradeHelper.upgrades(crusher, 2, 3);
@@ -62,7 +62,7 @@ public class CrystalCrusherOnTickUpdateProcedure {
 				&& (currentOutput.isEmpty() || ItemStack.isSameItemSameComponents(currentOutput, result))
 				&& currentOutput.getCount() + outputCount <= net.crystalnexus.util.MachineItemStorage.slotLimit(crusher, 1, result);
 
-		int requiredEnergy = assigned != null ? energyCost : Math.min(energyCost, CrystalnexusConfig.MACHINES.CRYSTAL_CRUSHER.maxExtract());
+		int requiredEnergy = energyCost;
 		if (result.isEmpty() || energy.getEnergyStored() < requiredEnergy || !outputFits)
 			return;
 
@@ -76,6 +76,7 @@ public class CrystalCrusherOnTickUpdateProcedure {
             int crafts = Math.min(MachineUpgradeHelper.parallelCraftCount(upgrade), input.getCount());
             crafts = Math.min(crafts, (net.crystalnexus.util.MachineItemStorage.slotLimit(crusher, 1, result) - currentOutput.getCount()) / outputCount);
             crafts = Math.min(crafts, energy.getEnergyStored() / requiredEnergy);
+            if (crafts <= 0 || !energy.consume(energyCost * crafts)) return;
             var profiler = net.crystalnexus.commands.NexusDebugCommand.profiler(level);
             profiler.push("crystalnexus_inventory");
             try {
@@ -88,8 +89,6 @@ public class CrystalCrusherOnTickUpdateProcedure {
 			crusher.machineSync.setDouble("progress", 0);
             } finally { profiler.pop(); }
 
-            if (assigned != null) net.crystalnexus.assembly.AssemblyLineMachine.consumeAssignedEnergy(energy, energyCost * crafts);
-            else for (int craft = 0; craft < crafts; craft++) energy.extractEnergy(energyCost, false);
 		}
 
     }

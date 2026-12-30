@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "qc",
+    "cq"
+  ],
+  "key": {
+    "q": {
+      "item": "minecraft:quartz"
+    },
+    "c": {
+      "item": "crystalnexus:drill_cuttings"
+    }
+  },
+  "result": {
+    "id": "crystalnexus:ceramic_ball",
+    "count": 4
+  }
+}
