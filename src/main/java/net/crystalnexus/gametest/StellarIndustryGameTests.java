@@ -162,21 +162,17 @@ public final class StellarIndustryGameTests {
         var data = machine.saveWithFullMetadata(helper.getLevel().registryAccess());
         machine.loadWithComponents(data, helper.getLevel().registryAccess());
         helper.assertTrue(machine.startupEnergy() == 100 && !machine.getItem(0).isEmpty(), "Partial charge and star persist");
-        // Supply the remaining large FE budget in two installments through the controller's port target.
-        var charge = machine.multiblockEnergyInput();
+        // Supply the remaining large FE budget in two installments through the actual input port.
+        var charge = input;
         helper.assertTrue(charge.receiveEnergy(Integer.MAX_VALUE, false) == 1_999_999_900
             && charge.receiveEnergy(Integer.MAX_VALUE, false) == 2_000_000_000
             && charge.receiveEnergy(1, false) == 0, "Startup must accept exactly four billion FE");
         helper.assertTrue(!machine.isCommissioned() && output.extractEnergy(100, false) == 0, "Synchronization must finish before generation");
         helper.runAfterDelay(ZeroPointBlockEntity.SYNC_TICKS + 5, () -> {
             helper.assertTrue(machine.isCommissioned() && machine.getItem(0).isEmpty(), "Synchronization consumes the fresh star once");
-            int portAmount = output.extractEnergy(Integer.MAX_VALUE, false);
-            helper.assertTrue(portAmount == 131_072, "Real output port respects its standard tier");
-            int delivered = portAmount;
+            int delivered = output.extractEnergy(machine.outputLimit() / 2, false);
+            helper.assertTrue(delivered == machine.outputLimit() / 2, "Standard output can deliver the controller rate");
             for (BlockPos terminal : java.util.List.of(center.west(24), center.north(24), center.south(24))) {
-                net.crystalnexus.block.entity.MachineEnergyOutputBlockEntity hatch = helper.getBlockEntity(terminal);
-                hatch.upgradePowerTier(net.crystalnexus.energy.PowerPortTier.FERROSTEEL);
-                hatch.upgradePowerTier(net.crystalnexus.energy.PowerPortTier.OBSIDRAX);
                 var energy = helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, helper.absolutePos(terminal), Direction.UP);
                 delivered += energy.extractEnergy(Integer.MAX_VALUE, false);
             }

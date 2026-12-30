@@ -60,17 +60,10 @@ Transformers isolate two cable networks so a lower-tier branch does not limit th
 
 This is a directional buffered FE connection. Each side has an independent total per-tick allowance. Connect only the rear and front, even if the other faces are adjacent to cables. Right-click the transformer or inspect it with a Crystal Wrench to see its mode, transfer ratings and charge.
 
-### Rated multiblock power ports
+### Multiblock power ports
 
-Machine Energy Inputs and Outputs share a per-hatch total transfer allowance across their accessible faces. The rated hatch still uses the connected controller's available energy, capacity and transfer rules.
+Machine Energy Inputs and Outputs use the connected controller's available energy, capacity and transfer rules. Every hatch can pass the full rate allowed by its controller. Previously installed power port upgrades remain stored on the block for save compatibility.
 
-| Power port rating | Maximum transfer |
-|---|---:|
-| Standard | 131,072 FE/t |
-| Ferrosteel | 1,048,576 FE/t |
-| Obsidrax | 8,388,608 FE/t |
-
-Right-click a formed or unbound power hatch with the next Power Port Upgrade in order. It remains the same hatch block for multiblock structure validation and retains the installed tier when dismantled and placed again. A family of several hatches can supply a large facility in parallel. Use higher-tier output hatches for Plasma Generators and Solar Engines when a standard hatch becomes the bottleneck.
 
 ### AOE Charger
 

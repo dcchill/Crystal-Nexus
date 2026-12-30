@@ -488,6 +488,7 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> MACHINE_CORE = block(CrystalnexusModBlocks.MACHINE_CORE);
 	public static final DeferredItem<Item> MACHINE_ENERGY_INPUT = block(CrystalnexusModBlocks.MACHINE_ENERGY_INPUT);
 	public static final DeferredItem<Item> MACHINE_ENERGY_OUTPUT = block(CrystalnexusModBlocks.MACHINE_ENERGY_OUTPUT);
+	public static final DeferredItem<Item> INFINITE_ENERGY_SOURCE = block(CrystalnexusModBlocks.INFINITE_ENERGY_SOURCE);
 	public static final DeferredItem<Item> CRYSTAL_TRANSFORMER = block(CrystalnexusModBlocks.CRYSTAL_TRANSFORMER);
 	public static final DeferredItem<Item> FERROSTEEL_TRANSFORMER = block(CrystalnexusModBlocks.FERROSTEEL_TRANSFORMER);
 	public static final DeferredItem<Item> OBSIDRAX_TRANSFORMER = block(CrystalnexusModBlocks.OBSIDRAX_TRANSFORMER);
@@ -692,6 +693,7 @@ public class CrystalnexusModItems {
 	public static final DeferredItem<Item> OXYGEN_COLLECTOR = block(CrystalnexusModBlocks.OXYGEN_COLLECTOR);
 	public static final DeferredItem<Item> TANK = block(CrystalnexusModBlocks.TANK);
 	public static final DeferredItem<Item> CRYSTAL_TANK = block(CrystalnexusModBlocks.CRYSTAL_TANK);
+	public static final DeferredItem<Item> DEV_FLUID_TANK = block(CrystalnexusModBlocks.DEV_FLUID_TANK);
 	public static final DeferredItem<Item> FLUID_PACKAGER = block(CrystalnexusModBlocks.FLUID_PACKAGER);
 	public static final DeferredItem<Item> SULFUR_ORE = block(CrystalnexusModBlocks.SULFUR_ORE);
 	public static final DeferredItem<Item> BATTERY_CELL = REGISTRY.register("battery_cell", BatteryCellItem::new);

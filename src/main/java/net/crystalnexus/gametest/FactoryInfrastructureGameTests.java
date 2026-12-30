@@ -105,7 +105,7 @@ public final class FactoryInfrastructureGameTests {
     }
 
     @GameTest(template = "zero_point")
-    public static void inputPortRatingsAreAggregateAndPortable(GameTestHelper helper) {
+    public static void inputPortsUseControllerRateAndRetainPortableUpgrades(GameTestHelper helper) {
         for (BlockPos p : BlockPos.betweenClosed(1, 1, 1, 3, 3, 3)) helper.setBlock(p, CrystalnexusModBlocks.REACTION_CHAMBER_BLOCK.get());
         helper.setBlock(new BlockPos(2, 2, 2), CrystalnexusModBlocks.REACTION_CHAMBER_CORE.get());
         BlockPos controllerPos = new BlockPos(2, 2, 1), portPos = new BlockPos(2, 2, 3);
@@ -116,12 +116,13 @@ public final class FactoryInfrastructureGameTests {
         ReactionBlocksCheckerProcedure.executeFromController(helper.getLevel(), chamber.getBlockPos());
         var north = energy(helper, portPos, Direction.NORTH);
         var south = energy(helper, portPos, Direction.SOUTH);
-        helper.assertTrue(north.receiveEnergy(300_000, true) == 131_072 && chamber.getEnergyStorage().getEnergyStored() == 0, "Standard hatch must simulate the base rating");
-        helper.assertTrue(north.receiveEnergy(65_536, false) == 65_536 && south.receiveEnergy(100_000, false) == 65_536
-            && north.receiveEnergy(1, false) == 0, "Two faces must share one hatch budget");
-        helper.assertTrue(!port.upgradePowerTier(PowerPortTier.OBSIDRAX) && port.upgradePowerTier(PowerPortTier.FERROSTEEL)
-            && south.receiveEnergy(2_000_000, false) == 1_048_576 - 131_072, "Upgrade order and earlier same-tick transfers must be respected");
-        helper.assertTrue(chamber.getEnergyStorage().getEnergyStored() == 1_048_576, "Rated transfer must deliver all accepted FE to the actual controller");
+        helper.assertTrue(north.receiveEnergy(300_000, true) == 300_000 && chamber.getEnergyStorage().getEnergyStored() == 0,
+            "Standard hatch must simulate the controller transfer rate");
+        helper.assertTrue(north.receiveEnergy(300_000, false) == 300_000 && south.receiveEnergy(2_000_000, false) == 2_000_000,
+            "Multiple faces may deliver more than the former hatch limit in one tick");
+        helper.assertTrue(!port.upgradePowerTier(PowerPortTier.OBSIDRAX) && port.upgradePowerTier(PowerPortTier.FERROSTEEL),
+            "Legacy upgrade metadata retains its original tier order");
+        helper.assertTrue(chamber.getEnergyStorage().getEnergyStored() == 2_300_000, "All accepted FE reaches the controller");
         ItemStack packed = new ItemStack(CrystalnexusModBlocks.MACHINE_ENERGY_INPUT.get());
         IndustrialHardwareState.preserve(port, packed);
         BlockPos spare = new BlockPos(5, 2, 2);
@@ -131,13 +132,13 @@ public final class FactoryInfrastructureGameTests {
         helper.assertTrue(restored.powerTier() == PowerPortTier.FERROSTEEL && restored.controllerPos() == null,
             "Packed rated hatches retain their tier without retaining a stale controller link");
         helper.runAfterDelay(1, () -> {
-            helper.assertTrue(north.receiveEnergy(2_000_000, false) == 1_048_576, "A new tick restores one upgraded hatch allowance");
+            helper.assertTrue(north.receiveEnergy(2_000_000, false) == 2_000_000, "An upgraded hatch also uses the controller rate");
             helper.succeed();
         });
     }
 
     @GameTest(template = "plasma_gen")
-    public static void outputPortRatingsLimitActualControllerExtraction(GameTestHelper helper) {
+    public static void outputPortsUseFullControllerExtraction(GameTestHelper helper) {
         BlockPos controllerPos = find(helper, CrystalnexusModBlocks.PLASMA_GENERATOR_CONTROLLER.get()).getFirst();
         List<BlockPos> casing = find(helper, CrystalnexusModBlocks.TITANIUM_CARBIDE_BLOCK.get());
         helper.setBlock(casing.get(0), CrystalnexusModBlocks.MACHINE_FLUID_INPUT.get());
@@ -147,18 +148,14 @@ public final class FactoryInfrastructureGameTests {
         var saved = controller.saveWithFullMetadata(helper.getLevel().registryAccess());
         saved.putInt("energy", 10_000_000);
         controller.loadWithComponents(saved, helper.getLevel().registryAccess());
-        MachineEnergyOutputBlockEntity port = helper.getBlockEntity(casing.get(1));
         var north = energy(helper, casing.get(1), Direction.NORTH);
         var south = energy(helper, casing.get(1), Direction.SOUTH);
-        helper.assertTrue(north.extractEnergy(2_000_000, true) == 131_072 && controller.multiblockEnergyOutput().getEnergyStored() == 10_000_000,
-            "Output simulation must not remove stored FE");
-        helper.assertTrue(north.extractEnergy(65_536, false) == 65_536 && south.extractEnergy(100_000, false) == 65_536
-            && south.extractEnergy(1, false) == 0, "One output hatch cannot be multiplied by adding faces");
-        helper.assertTrue(port.upgradePowerTier(PowerPortTier.FERROSTEEL) && port.upgradePowerTier(PowerPortTier.OBSIDRAX)
-            && north.extractEnergy(Integer.MAX_VALUE, false) == 8_388_608 - 131_072,
-            "Obsidrax upgrade must expand the actual output transfer budget");
-        helper.assertTrue(controller.multiblockEnergyOutput().getEnergyStored() == 10_000_000 - 8_388_608,
-            "All exported FE must be removed from the controller's buffer exactly once");
+        helper.assertTrue(north.extractEnergy(2_000_000, true) == 2_000_000 && controller.multiblockEnergyOutput().getEnergyStored() == 10_000_000,
+            "Output simulation must report the controller rate without removing FE");
+        helper.assertTrue(north.extractEnergy(2_000_000, false) == 2_000_000 && south.extractEnergy(8_000_000, false) == 8_000_000,
+            "A standard hatch can export the full controller buffer across multiple faces in one tick");
+        helper.assertTrue(controller.multiblockEnergyOutput().getEnergyStored() == 0 && north.extractEnergy(1, false) == 0,
+            "Output transfers remove stored FE exactly once");
         helper.succeed();
     }
 

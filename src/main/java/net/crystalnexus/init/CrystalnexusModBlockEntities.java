@@ -66,6 +66,7 @@ import net.crystalnexus.block.entity.MatterTransmutationTableBlockEntity;
 import net.crystalnexus.block.entity.MachineblockBlockEntity;
 import net.crystalnexus.block.entity.MachineEnergyInputBlockEntity;
 import net.crystalnexus.block.entity.MachineEnergyOutputBlockEntity;
+import net.crystalnexus.block.entity.InfiniteEnergySourceBlockEntity;
 import net.crystalnexus.block.entity.MachineFluidInputBlockEntity;
 import net.crystalnexus.block.entity.MachineCoreBlockEntity;
 import net.crystalnexus.block.entity.ItemElevatorDownBlockEntity;
@@ -200,6 +201,7 @@ public class CrystalnexusModBlockEntities {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_CORE = register("machine_core", CrystalnexusModBlocks.MACHINE_CORE, MachineCoreBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_ENERGY_INPUT = register("machine_energy_input", CrystalnexusModBlocks.MACHINE_ENERGY_INPUT, MachineEnergyInputBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_ENERGY_OUTPUT = register("machine_energy_output", CrystalnexusModBlocks.MACHINE_ENERGY_OUTPUT, MachineEnergyOutputBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> INFINITE_ENERGY_SOURCE = register("infinite_energy_source", CrystalnexusModBlocks.INFINITE_ENERGY_SOURCE, InfiniteEnergySourceBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> INDUSTRIAL_TRANSFORMER = registerMany("industrial_transformer", net.crystalnexus.block.entity.IndustrialTransformerBlockEntity::new, CrystalnexusModBlocks.CRYSTAL_TRANSFORMER, CrystalnexusModBlocks.FERROSTEEL_TRANSFORMER, CrystalnexusModBlocks.OBSIDRAX_TRANSFORMER);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MACHINE_FLUID_INPUT = register("machine_fluid_input", CrystalnexusModBlocks.MACHINE_FLUID_INPUT, MachineFluidInputBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> BIOMATIC_COMPOSTER = register("biomatic_composter", CrystalnexusModBlocks.BIOMATIC_COMPOSTER, BiomaticComposterBlockEntity::new);
@@ -253,6 +255,7 @@ public class CrystalnexusModBlockEntities {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> OXYGEN_COLLECTOR = register("atmosphere_collector", CrystalnexusModBlocks.OXYGEN_COLLECTOR, OxygenCollectorBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> TANK = register("tank", CrystalnexusModBlocks.TANK, TankBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> CRYSTAL_TANK = register("crystal_tank", CrystalnexusModBlocks.CRYSTAL_TANK, CrystalTankBlockEntity::new);
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> DEV_FLUID_TANK = register("dev_fluid_tank", CrystalnexusModBlocks.DEV_FLUID_TANK, net.crystalnexus.block.entity.DevFluidTankBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> FLUID_PACKAGER = register("fluid_packager", CrystalnexusModBlocks.FLUID_PACKAGER, FluidPackagerBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SPLITTER = register("splitter", CrystalnexusModBlocks.SPLITTER, net.crystalnexus.block.entity.ItemRouterBlockEntity::new);
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> MERGER = register("merger", CrystalnexusModBlocks.MERGER, net.crystalnexus.block.entity.ItemRouterBlockEntity::new);
@@ -424,6 +427,7 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MACHINE_ENERGY_INPUT.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE_ENERGY_INPUT.get(), (blockEntity, side) -> ((MachineEnergyInputBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE_ENERGY_OUTPUT.get(), (blockEntity, side) -> ((MachineEnergyOutputBlockEntity) blockEntity).getEnergyStorage());
+		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, INFINITE_ENERGY_SOURCE.get(), (blockEntity, side) -> ((InfiniteEnergySourceBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, INDUSTRIAL_TRANSFORMER.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.IndustrialTransformerBlockEntity) blockEntity).energy(side));
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, MACHINE_FLUID_INPUT.get(), (blockEntity, side) -> ((MachineFluidInputBlockEntity) blockEntity).getFluidInput());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BIOMATIC_COMPOSTER.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 2, Integer.MAX_VALUE));
@@ -491,6 +495,7 @@ public class CrystalnexusModBlockEntities {
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TANK.get(), (blockEntity, side) -> ((TankBlockEntity) blockEntity).getFluidTank());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CRYSTAL_TANK.get(), (blockEntity, side) -> new SidedInvWrapper((WorldlyContainer) blockEntity, side));
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CRYSTAL_TANK.get(), (blockEntity, side) -> ((CrystalTankBlockEntity) blockEntity).getFluidTank());
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, DEV_FLUID_TANK.get(), (blockEntity, side) -> ((net.crystalnexus.block.entity.DevFluidTankBlockEntity) blockEntity).tank());
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, FLUID_PACKAGER.get(), (blockEntity, side) -> new net.crystalnexus.world.inventory.MachineUpgradeItemHandler((WorldlyContainer) blockEntity, side, 2, Integer.MAX_VALUE));
 		event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, FLUID_PACKAGER.get(), (blockEntity, side) -> ((FluidPackagerBlockEntity) blockEntity).getEnergyStorage());
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, FLUID_PACKAGER.get(), (blockEntity, side) -> ((FluidPackagerBlockEntity) blockEntity).getAutomationFluidHandler());

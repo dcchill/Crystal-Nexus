@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "crystalnexus:block/dev_fluid_tank"
+    }
+  }
+}

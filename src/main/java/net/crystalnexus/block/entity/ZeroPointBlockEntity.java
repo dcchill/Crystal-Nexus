@@ -15,8 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.network.chat.Component;
@@ -32,7 +30,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 
@@ -42,7 +39,6 @@ public class ZeroPointBlockEntity extends RandomizableContainerBlockEntity imple
     private static final int CHARGE_STAGE = 2_000_000_000;
     private static final BlockPos[] INPUTS = {new BlockPos(0, 24, 0), new BlockPos(0, -24, 0)};
     private static final BlockPos[] OUTPUTS = {new BlockPos(24, 0, 0), new BlockPos(-24, 0, 0), new BlockPos(0, 0, 24), new BlockPos(0, 0, -24)};
-    private static final DustParticleOptions FIELD_PARTICLE = new DustParticleOptions(new Vector3f(0.25f, 0.85f, 1f), 1.5f);
 
     public final MachineSync machineSync = new MachineSync(this);
     private NonNullList<ItemStack> stacks = NonNullList.withSize(1, ItemStack.EMPTY);
@@ -113,7 +109,6 @@ public class ZeroPointBlockEntity extends RandomizableContainerBlockEntity imple
             if (server.getGameTime() % CrystalnexusConfig.MACHINES.ZERO_POINT_MULTIBLOCK.soundCycleTicks() == 0)
                 server.playSound(null, worldPosition, net.crystalnexus.init.CrystalnexusModSounds.ZERO_POINT_ACTIVE.get(), SoundSource.NEUTRAL, 1, 1);
         }
-        if ((active || synchronization > 0) && server.getGameTime() % 4 == 0) renderContainment(server);
     }
 
     private void validateContainment() {
@@ -234,38 +229,6 @@ public class ZeroPointBlockEntity extends RandomizableContainerBlockEntity imple
 
     @Override public IEnergyStorage multiblockEnergyInput() { return chargePort; }
     @Override public IEnergyStorage multiblockEnergyOutput() { return outputPort; }
-
-    private void renderContainment(ServerLevel server) {
-        double angle = server.getGameTime() * 0.045;
-        double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 0.5, z = worldPosition.getZ() + 0.5;
-        for (int ring = 0; ring < 3; ring++) {
-            for (int i = 0; i < 12; i++) {
-                double a = angle + i * Math.PI / 6;
-                double u = 23 * Math.cos(a), v = 23 * Math.sin(a);
-                server.sendParticles(FIELD_PARTICLE, x + (ring == 0 ? 0 : u), y + (ring == 1 ? 0 : ring == 0 ? u : v),
-                    z + (ring == 2 ? 0 : v), 1, 0.1, 0.1, 0.1, 0);
-            }
-        }
-        // Orbiting latitudes define a hollow energy sphere around the core.
-        for (int band = -1; band <= 1; band++) {
-            double latitude = band * Math.PI / 4;
-            for (int i = 0; i < 8; i++) {
-                double a = angle + i * Math.PI / 4 + band * 0.6;
-                double radius = 1.45 * Math.cos(latitude);
-                server.sendParticles(FIELD_PARTICLE, x + radius * Math.cos(a), y + 1.45 * Math.sin(latitude),
-                    z + radius * Math.sin(a), 1, 0, 0, 0, 0);
-            }
-        }
-        // Pulses propagate along the four stabilization conduits.
-        double travel = (server.getGameTime() % 80) / 80.0 * 17;
-        for (BlockPos offset : OUTPUTS) {
-            double dx = offset.getX() / 24.0, dz = offset.getZ() / 24.0;
-            for (int step = 2; step <= 16; step += 2) {
-                server.sendParticles(FIELD_PARTICLE, x + dx * step, y, z + dz * step, 1, 0.04, 0.04, 0.04, 0);
-            }
-            server.sendParticles(ParticleTypes.ELECTRIC_SPARK, x + dx * travel, y, z + dz * travel, 3, 0.15, 0.15, 0.15, 0);
-        }
-    }
 
     @Override public void loadAdditional(CompoundTag compound, HolderLookup.Provider lookupProvider) {
         super.loadAdditional(compound, lookupProvider);

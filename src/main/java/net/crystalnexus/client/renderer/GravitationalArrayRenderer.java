@@ -1,13 +1,11 @@
 package net.crystalnexus.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.crystalnexus.block.entity.GravitationalArrayControllerBlockEntity;
 import net.crystalnexus.recipe.GravitationalArrayRecipe;
-import net.minecraft.client.Minecraft;
+import net.minecraft.util.FastColor;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -19,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class GravitationalArrayRenderer implements BlockEntityRenderer<GravitationalArrayControllerBlockEntity> {
-    private static final int HALO_SEGMENTS = 32;
     private final ItemRenderer itemRenderer;
 
     public GravitationalArrayRenderer(BlockEntityRendererProvider.Context context) {
@@ -61,10 +58,7 @@ public final class GravitationalArrayRenderer implements BlockEntityRenderer<Gra
         poseStack.translate(center.x - controller.getBlockPos().getX(),
             center.y - controller.getBlockPos().getY(), center.z - controller.getBlockPos().getZ());
 
-        poseStack.pushPose();
-        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
-        renderHalo(poseStack, buffers, scale, time, recipe);
-        poseStack.popPose();
+        renderField(poseStack.last().pose(), new StellarEffects(buffers), scale, time, fraction, recipe);
 
         poseStack.scale(scale, scale, scale);
         itemRenderer.renderStatic(recipe.output(), ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT,
@@ -73,31 +67,30 @@ public final class GravitationalArrayRenderer implements BlockEntityRenderer<Gra
         poseStack.popPose();
     }
 
-    private static void renderHalo(PoseStack poseStack, MultiBufferSource buffers, float scale, float time,
-                                   GravitationalArrayRecipe recipe) {
+    private static void renderField(Matrix4f origin, StellarEffects fx, float scale, float time,
+                                    float fraction, GravitationalArrayRecipe recipe) {
         GravitationalArrayRecipe.Visuals visuals = recipe.visuals()
             .orElse(new GravitationalArrayRecipe.Visuals(1.0F, 0.85F, 0.25F, 1.0F));
-        float pulse = 1.0F + Mth.sin(time * 0.12F) * 0.08F;
-        float inner = scale * 0.68F * pulse;
-        float outer = scale * 0.84F * pulse;
-        int red = (int) (Mth.clamp(visuals.red(), 0.0F, 1.0F) * 255);
-        int green = (int) (Mth.clamp(visuals.green(), 0.0F, 1.0F) * 255);
-        int blue = (int) (Mth.clamp(visuals.blue(), 0.0F, 1.0F) * 255);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.lightning());
-        Matrix4f matrix = poseStack.last().pose();
-        for (int i = 0; i < HALO_SEGMENTS; i++) {
-            float angle0 = Mth.TWO_PI * i / HALO_SEGMENTS;
-            float angle1 = Mth.TWO_PI * (i + 1) / HALO_SEGMENTS;
-            haloVertex(consumer, matrix, inner, angle0, red, green, blue, 125);
-            haloVertex(consumer, matrix, outer, angle0, red, green, blue, 35);
-            haloVertex(consumer, matrix, outer, angle1, red, green, blue, 35);
-            haloVertex(consumer, matrix, inner, angle1, red, green, blue, 125);
+        int star = FastColor.ARGB32.color(255, channel(visuals.red()), channel(visuals.green()), channel(visuals.blue()));
+        float ignition = Mth.clamp((fraction - 0.75F) * 4, 0, 1);
+        int color = FastColor.ARGB32.lerp(ignition, 0xFFA640E6, star);
+        fx.glow(origin, scale * 1.24F, color, 160);
+        Matrix4f plane = new Matrix4f();
+        // Three streams collapse toward the growing star, flattening into a disk at ignition.
+        for (int i = 0; i < 3; i++) {
+            plane.set(origin).rotateY(i * Mth.TWO_PI / 3).rotateX(0.22F + (1 - ignition) * 0.85F);
+            for (int j = 0; j < 3; j++) {
+                float age = (time / 90 + j / 3F + i * 0.11F) % 1;
+                float radius = Mth.lerp(age, 3.65F, Math.min(3, scale * 0.55F));
+                float end = time * 0.052F + age * age * 4;
+                int intensity = (int) (Mth.sin(age * Mth.PI) * 210);
+                fx.arc(plane, radius, end - 1.65F, 1.65F, 0.115F, color, 0, intensity / 4, 18);
+                fx.arc(plane, radius, end - 1.65F, 1.65F, 0.028F, color, 0, intensity, 18);
+            }
         }
     }
 
-    private static void haloVertex(VertexConsumer consumer, Matrix4f matrix, float radius, float angle,
-                                   int red, int green, int blue, int alpha) {
-        consumer.addVertex(matrix, Mth.cos(angle) * radius, Mth.sin(angle) * radius, 0.02F)
-            .setColor(red, green, blue, alpha);
+    private static int channel(float value) {
+        return (int) (Mth.clamp(value, 0, 1) * 255);
     }
 }

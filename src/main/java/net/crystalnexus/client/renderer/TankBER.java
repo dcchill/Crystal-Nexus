@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.crystalnexus.block.entity.TankBlockEntity;
+import net.crystalnexus.block.entity.DevFluidTankBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -23,7 +25,7 @@ import org.joml.Matrix4f;
 
 import java.util.*;
 
-public class TankBER<T extends TankBlockEntity> implements BlockEntityRenderer<T> {
+public class TankBER<T extends BlockEntity> implements BlockEntityRenderer<T> {
 
     public TankBER(BlockEntityRendererProvider.Context ctx) {}
 
@@ -34,27 +36,34 @@ public class TankBER<T extends TankBlockEntity> implements BlockEntityRenderer<T
         Level level = be.getLevel();
         if (level == null) return;
 
-        TankBlockEntity controller = be.getController();
-        FluidStack fluid = controller.getTank().getFluid();
-        int totalAmount = controller.getTank().getFluidAmount();
-        if (fluid.isEmpty() || totalAmount <= 0) return;
+        FluidStack fluid;
+        float fill;
+        if (be instanceof DevFluidTankBlockEntity devTank) {
+            fluid = devTank.tank().getFluid();
+            fill = 1f;
+        } else if (be instanceof TankBlockEntity tank) {
+            TankBlockEntity controller = tank.getController();
+            fluid = controller.getTank().getFluid();
+            int totalAmount = controller.getTank().getFluidAmount();
 
-        List<BlockPos> members = collectComponent(level, controller.getBlockPos(), controller);
-        members.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY)
-                .thenComparingInt(BlockPos::getX)
-                .thenComparingInt(BlockPos::getZ));
+            List<BlockPos> members = collectComponent(level, controller.getBlockPos(), controller);
+            members.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY)
+                    .thenComparingInt(BlockPos::getX)
+                    .thenComparingInt(BlockPos::getZ));
 
-        int index = members.indexOf(be.getBlockPos());
-        if (index < 0) return;
+            int index = members.indexOf(be.getBlockPos());
+            if (index < 0) return;
 
-        int per = be.perBlockCapacity();
-        int start = index * per;
-        int blockAmount = Math.max(0, Math.min(per, totalAmount - start));
-        if (blockAmount <= 0) return;
+            int per = tank.perBlockCapacity();
+            int start = index * per;
+            int blockAmount = Math.max(0, Math.min(per, totalAmount - start));
+            if (blockAmount <= 0) return;
+            fill = blockAmount / (float) per;
+        } else {
+            return;
+        }
+        if (fluid.isEmpty()) return;
 
-        float fill = blockAmount / (float) per; 
-
-        
         IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid.getFluid());
         ResourceLocation stillTex = ext.getStillTexture(fluid);
         if (stillTex == null) return;

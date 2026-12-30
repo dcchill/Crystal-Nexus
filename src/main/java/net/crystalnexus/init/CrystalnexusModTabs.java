@@ -261,6 +261,7 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModItems.FERROSTEEL_POWER_PORT_UPGRADE.get());
 				tabData.accept(CrystalnexusModItems.OBSIDRAX_POWER_PORT_UPGRADE.get());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_ENERGY_OUTPUT.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INFINITE_ENERGY_SOURCE.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_FLUID_INPUT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_CORE.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.SINGULARITY_COMPRESSOR.get().asItem());
@@ -530,6 +531,7 @@ public class CrystalnexusModTabs {
 
 				tabData.accept(CrystalnexusModBlocks.TANK.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.CRYSTAL_TANK.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.DEV_FLUID_TANK.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.PIPE_STRAIGHT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.COPPER_FLUID_PIPE.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.FERROSTEEL_FLUID_PIPE.get().asItem());
@@ -685,6 +687,7 @@ public class CrystalnexusModTabs {
 				tabData.accept(CrystalnexusModBlocks.MULTIBLOCK_ITEM_OUTPUT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MULTIBLOCK_ITEM_INPUT.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_ENERGY_OUTPUT.get().asItem());
+				tabData.accept(CrystalnexusModBlocks.INFINITE_ENERGY_SOURCE.get().asItem());
 				tabData.accept(CrystalnexusModBlocks.MACHINE_FLUID_INPUT.get().asItem());
 				tabData.accept(CrystalnexusModItems.YELLOW_DWARF_STAR.get());
 				tabData.accept(CrystalnexusModItems.ORANGE_STAR.get());

@@ -21,7 +21,7 @@ public final class CelestialGearForgeRenderer implements BlockEntityRenderer<Cel
 	}
 
 	@Override public AABB getRenderBoundingBox(CelestialGearForgeBlockEntity forge) {
-		return new AABB(forge.getBlockPos()).expandTowards(0.0D, 3.0D, 0.0D).inflate(0.25D);
+		return new AABB(forge.getBlockPos()).expandTowards(0.0D, 3.0D, 0.0D).inflate(2.0D);
 	}
 
 	@Override
@@ -37,8 +37,15 @@ public final class CelestialGearForgeRenderer implements BlockEntityRenderer<Cel
 		poseStack.pushPose();
 		poseStack.translate(0.5D, starY, 0.5D);
 		poseStack.scale(starScale, starScale, starScale);
-		SolarSimulatorRenderer.renderSunGlow(star, poseStack, buffers, forge.getLevel().getGameTime() + partialTick);
-		poseStack.mulPose(Axis.YP.rotationDegrees((forge.getLevel().getGameTime() + partialTick) * 1.3F));
+		float time = forge.getLevel().getGameTime() + partialTick;
+		StellarEffects fx = new StellarEffects(buffers);
+		int color = StellarEffects.color(star);
+		fx.corona(poseStack.last().pose(), time, 1.45F, color);
+		for (int tooth = 0; tooth < 8; tooth++) {
+			float angle = tooth * Mth.PI / 4 - time * 0.04F;
+			fx.arc(poseStack.last().pose(), 1.2F - progress * 0.55F, angle, 0.56F, 0.055F, color, 60, 220, 8);
+		}
+		poseStack.mulPose(Axis.YP.rotationDegrees(time * 1.3F));
 		itemRenderer.renderStatic(star, ItemDisplayContext.FIXED, 0x00F000F0, OverlayTexture.NO_OVERLAY,
 			poseStack, buffers, forge.getLevel(), forge.getBlockPos().hashCode());
 		poseStack.popPose();

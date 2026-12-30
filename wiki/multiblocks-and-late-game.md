@@ -171,7 +171,7 @@ Craft each Field Coil with four Obsidrax Sheets, two Dark Matter, one Precision 
 
 Complete the facility, install a fresh Zero Star in the controller, and supply 4,000,000,000 FE through the two vertical input terminals. Charge is retained in two installments of 2 billion FE. After receiving the full charge, the rings synchronize for 200 ticks (10 seconds), consuming the star once commissioning finishes. Right-click the controller to view structure completion, charge and synchronization. Damage or unloaded containment chunks interrupt operation and synchronization. A commissioned controller resumes generation after repair without consuming another star or charge.
 
-The four external output terminals share a default generation budget of 16,384,000 FE/t. Upgrade power ports to Obsidrax and use independent high-capacity cable or transformer networks to deliver the full output. Generation requires no ongoing fuel or coolant. Commissioned legacy controllers retain their original three-layer ring and per-side output. Breaking and replacing the controller requires the new containment facility and commissioning.
+The four external output terminals share a default generation budget of 16,384,000 FE/t. Use independent high-capacity cable or transformer networks to deliver the full output. Generation requires no ongoing fuel or coolant. Commissioned legacy controllers retain their original three-layer ring and per-side output. Breaking and replacing the controller requires the new containment facility and commissioning.
 
 ## Ultima Smelter
 

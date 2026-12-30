@@ -55,5 +55,18 @@ public final class ZeroPointScreen extends AbstractContainerScreen<ZeroPointMenu
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        var machine = menu.controller();
+        if (machine != null && !machine.isLegacy() && !machine.isCommissioned()
+                && isHovering(42, 56, 136, 15, mouseX, mouseY)) {
+            var center = machine.getBlockPos();
+            var upper = center.above(ZeroPointLayout.RADIUS);
+            var lower = center.below(ZeroPointLayout.RADIUS);
+            graphics.renderComponentTooltip(font, java.util.List.of(
+                Component.literal("Supply FE to the vertical Machine Energy Inputs"),
+                Component.literal("Upper input: " + upper.toShortString()),
+                Component.literal("Lower input: " + lower.toShortString()),
+                Component.literal("Upgrade inputs for faster charging")
+            ), mouseX, mouseY);
+        }
     }
 }

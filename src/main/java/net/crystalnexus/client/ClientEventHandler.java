@@ -23,6 +23,7 @@ import net.crystalnexus.block.entity.QuarryBlockEntity;
 import net.crystalnexus.block.entity.GravitationalArrayControllerBlockEntity;
 import net.crystalnexus.block.entity.SolarSimulatorControllerBlockEntity;
 import net.crystalnexus.block.entity.SolarEngineControllerBlockEntity;
+import net.crystalnexus.block.entity.ZeroPointBlockEntity;
 import net.crystalnexus.block.entity.HemochanterBlockEntity;
 import net.crystalnexus.block.entity.CelestialGearForgeBlockEntity;
 
@@ -198,6 +199,12 @@ public static void registerBER(EntityRenderersEvent.RegisterRenderers event) {
     );
 
     event.registerBlockEntityRenderer(
+        (BlockEntityType<net.crystalnexus.block.entity.DevFluidTankBlockEntity>) (BlockEntityType<?>)
+            CrystalnexusModBlockEntities.DEV_FLUID_TANK.get(),
+        net.crystalnexus.client.renderer.TankBER::new
+    );
+
+    event.registerBlockEntityRenderer(
         (BlockEntityType<PipeStraightBlockEntity>)
             CrystalnexusModBlockEntities.PIPE_STRAIGHT.get(),
         net.crystalnexus.client.renderer.PipeStraightBER::new
@@ -231,6 +238,11 @@ public static void registerBER(EntityRenderersEvent.RegisterRenderers event) {
         (BlockEntityType<SolarEngineControllerBlockEntity>)
             CrystalnexusModBlockEntities.SOLAR_ENGINE_CONTROLLER.get(),
         net.crystalnexus.client.renderer.SolarEngineRenderer::new
+    );
+
+    event.registerBlockEntityRenderer(
+        (BlockEntityType<ZeroPointBlockEntity>) CrystalnexusModBlockEntities.ZERO_POINT.get(),
+        net.crystalnexus.client.renderer.ZeroPointRenderer::new
     );
 
 }

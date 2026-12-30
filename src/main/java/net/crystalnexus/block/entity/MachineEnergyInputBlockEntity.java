@@ -4,7 +4,6 @@ package net.crystalnexus.block.entity;
 import net.crystalnexus.multiblock.MultiblockPortTarget;
 import net.crystalnexus.energy.PowerPortTier;
 import net.crystalnexus.energy.RatedPowerPort;
-import net.crystalnexus.energy.TickTransferBudget;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +35,6 @@ public class MachineEnergyInputBlockEntity extends RandomizableContainerBlockEnt
 	private NonNullList<ItemStack> stacks = NonNullList.withSize(0, ItemStack.EMPTY);
     @Nullable private BlockPos machineController;
     private PowerPortTier powerTier = PowerPortTier.STANDARD;
-    private final TickTransferBudget transfer = new TickTransferBudget();
 
     @Override public PowerPortTier powerTier() { return powerTier; }
     @Override public boolean upgradePowerTier(PowerPortTier tier) {
@@ -149,12 +147,8 @@ public class MachineEnergyInputBlockEntity extends RandomizableContainerBlockEnt
 		@Override public int receiveEnergy(int amount, boolean simulate) {
 			IEnergyStorage target = target();
             if (target == null || level == null || level.isClientSide()) return 0;
-            int offered = Math.min(Math.max(0, amount), transfer.remaining(level.getGameTime(), powerTier.rate()));
-            int accepted = target.receiveEnergy(offered, simulate);
-            if (!simulate && accepted > 0) {
-                transfer.spend(level.getGameTime(), accepted);
-                sync();
-            }
+            int accepted = target.receiveEnergy(Math.max(0, amount), simulate);
+            if (!simulate && accepted > 0) sync();
 			return accepted;
 		}
 		@Override public int extractEnergy(int amount, boolean simulate) { return 0; }

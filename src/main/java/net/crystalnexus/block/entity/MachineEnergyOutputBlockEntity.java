@@ -4,7 +4,6 @@ import net.crystalnexus.init.CrystalnexusModBlockEntities;
 import net.crystalnexus.multiblock.MultiblockPortTarget;
 import net.crystalnexus.energy.PowerPortTier;
 import net.crystalnexus.energy.RatedPowerPort;
-import net.crystalnexus.energy.TickTransferBudget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -20,7 +19,6 @@ import javax.annotation.Nullable;
 
 public final class MachineEnergyOutputBlockEntity extends BlockEntity implements RatedPowerPort {
     private PowerPortTier powerTier = PowerPortTier.STANDARD;
-    private final TickTransferBudget transfer = new TickTransferBudget();
 
     @Override public PowerPortTier powerTier() { return powerTier; }
     @Override public boolean upgradePowerTier(PowerPortTier tier) {
@@ -35,10 +33,7 @@ public final class MachineEnergyOutputBlockEntity extends BlockEntity implements
 		@Override public int extractEnergy(int amount, boolean simulate) {
             IEnergyStorage target = target();
             if (target == null || level == null || level.isClientSide()) return 0;
-            int requested = Math.min(Math.max(0, amount), transfer.remaining(level.getGameTime(), powerTier.rate()));
-            int moved = target.extractEnergy(requested, simulate);
-            if (!simulate && moved > 0) transfer.spend(level.getGameTime(), moved);
-            return moved;
+            return target.extractEnergy(Math.max(0, amount), simulate);
 		}
 		@Override public int getEnergyStored() { IEnergyStorage target = target(); return target == null ? 0 : target.getEnergyStored(); }
 		@Override public int getMaxEnergyStored() { IEnergyStorage target = target(); return target == null ? 0 : target.getMaxEnergyStored(); }

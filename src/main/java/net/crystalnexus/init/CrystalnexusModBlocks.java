@@ -116,6 +116,7 @@ import net.crystalnexus.block.MachineblockBlock;
 import net.crystalnexus.block.MachineFrameBlock;
 import net.crystalnexus.block.MachineEnergyInputBlock;
 import net.crystalnexus.block.MachineEnergyOutputBlock;
+import net.crystalnexus.block.InfiniteEnergySourceBlock;
 import net.crystalnexus.block.MachineFluidInputBlock;
 import net.crystalnexus.block.MachineCoreBlock;
 import net.crystalnexus.block.MachineCasingBlock;
@@ -354,6 +355,7 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> MACHINE_CORE = REGISTRY.register("machine_core", MachineCoreBlock::new);
 	public static final DeferredBlock<Block> MACHINE_ENERGY_INPUT = REGISTRY.register("machine_energy_input", MachineEnergyInputBlock::new);
 	public static final DeferredBlock<Block> MACHINE_ENERGY_OUTPUT = REGISTRY.register("machine_energy_output", MachineEnergyOutputBlock::new);
+	public static final DeferredBlock<Block> INFINITE_ENERGY_SOURCE = REGISTRY.register("infinite_energy_source", InfiniteEnergySourceBlock::new);
 	public static final DeferredBlock<Block> CRYSTAL_TRANSFORMER = REGISTRY.register("crystal_transformer", () -> new net.crystalnexus.block.IndustrialTransformerBlock(net.crystalnexus.block.IndustrialTransformerBlock.Rating.CRYSTAL));
 	public static final DeferredBlock<Block> FERROSTEEL_TRANSFORMER = REGISTRY.register("ferrosteel_transformer", () -> new net.crystalnexus.block.IndustrialTransformerBlock(net.crystalnexus.block.IndustrialTransformerBlock.Rating.FERROSTEEL));
 	public static final DeferredBlock<Block> OBSIDRAX_TRANSFORMER = REGISTRY.register("obsidrax_transformer", () -> new net.crystalnexus.block.IndustrialTransformerBlock(net.crystalnexus.block.IndustrialTransformerBlock.Rating.OBSIDRAX));
@@ -465,6 +467,7 @@ public class CrystalnexusModBlocks {
 	public static final DeferredBlock<Block> OXYGEN_COLLECTOR = REGISTRY.register("atmosphere_collector", OxygenCollectorBlock::new);
 	public static final DeferredBlock<Block> TANK = REGISTRY.register("tank", TankBlock::new);
 	public static final DeferredBlock<Block> CRYSTAL_TANK = REGISTRY.register("crystal_tank", CrystalTankBlock::new);
+	public static final DeferredBlock<Block> DEV_FLUID_TANK = REGISTRY.register("dev_fluid_tank", net.crystalnexus.block.DevFluidTankBlock::new);
 	public static final DeferredBlock<Block> FLUID_PACKAGER = REGISTRY.register("fluid_packager", FluidPackagerBlock::new);
 	public static final DeferredBlock<Block> SULFUR_ORE = REGISTRY.register("sulfur_ore", SulfurOreBlock::new);
 	public static final DeferredBlock<Block> SPLITTER = REGISTRY.register("splitter", () -> new net.crystalnexus.block.ItemRouterBlock(false));

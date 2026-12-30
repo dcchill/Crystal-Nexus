@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "crystalnexus:blocks/infinite_energy_source",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "conditions": [{ "condition": "minecraft:survives_explosion" }],
+      "entries": [{ "type": "minecraft:item", "name": "crystalnexus:infinite_energy_source" }]
+    }
+  ]
+}

@@ -35,9 +35,7 @@ import java.util.List;
 
 @EventBusSubscriber(modid = "crystalnexus", value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
 public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSimulatorControllerBlockEntity> {
-    private static final int STACKS = 32;
-    private static final int SLICES = 64;
-    private static final int HALO_SEGMENTS = 32;
+    private static final SolarSphere SKY = new SolarSphere(40);
     private static final int DYSON_FRAME_COLOR = 0xFF9DDFFF;
     private static final int DYSON_FRAME_SIDE_COLOR = 0xFF6BBDEB;
     private static final float[][] BACKGROUND_STARS = createBackgroundStars();
@@ -58,21 +56,6 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
             .setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
             .createCompositeState(false)
     );
-    private static final RenderType GLOW_RENDER_TYPE = RenderType.create(
-        "crystalnexus_solar_simulator_glow",
-        DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.TRIANGLES,
-        2048,
-        false,
-        false,
-        RenderType.CompositeState.builder()
-            .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-            .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-            .setCullState(RenderStateShard.NO_CULL)
-            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-            .createCompositeState(false)
-    );
     private static final RenderType DYSON_RENDER_TYPE = RenderType.create(
         "crystalnexus_solar_simulator_dyson", DefaultVertexFormat.POSITION_COLOR,
         VertexFormat.Mode.TRIANGLES, 8192, false, true,
@@ -90,6 +73,7 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
         itemRenderer = context.getItemRenderer();
     }
 
+    @Override public boolean shouldRenderOffScreen(SolarSimulatorControllerBlockEntity controller) { return true; }
     @Override public int getViewDistance() { return 192; }
 
     @Override public AABB getRenderBoundingBox(SolarSimulatorControllerBlockEntity controller) {
@@ -104,23 +88,28 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
         if (!controller.isFormed() || center == null || controller.getLevel() == null
             || !controller.isDysonMode() && !controller.isRenderActive()) return;
 
-        double time = controller.getLevel().getGameTime() + partialTick;
+        double time = (double) controller.getLevel().getGameTime() + partialTick;
         poseStack.pushPose();
         poseStack.translate(center.x - controller.getBlockPos().getX(),
             center.y - controller.getBlockPos().getY(), center.z - controller.getBlockPos().getZ());
 
         Vec3 cameraOffset = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
             .subtract(center);
+        ItemStack star = controller.getItem(4);
+        Matrix4f origin = poseStack.last().pose();
         if (!controller.isDysonMode()) {
-            float voidRadius = 9.00F + (float) Math.sin(time * 0.04D) * 0.08F;
-            VertexConsumer backdrop = buffers.getBuffer(VOID_RENDER_TYPE);
-            drawVoidSphere(poseStack.last().pose(), backdrop, voidRadius, cameraOffset);
-            drawBackgroundStars(poseStack.last().pose(), backdrop, voidRadius - 0.06F, cameraOffset);
+            VertexConsumer opaque = buffers.getBuffer(VOID_RENDER_TYPE);
+            float drift = (float) (time * 0.0018 % Math.TAU);
+            Matrix4f sky = new Matrix4f(origin).rotateY(drift);
+            Vec3 eye = cameraOffset.yRot(-drift);
+            SKY.sky(sky, opaque, 9, eye);
+            drawBackgroundStars(sky, opaque, 8.94F, eye, time);
         }
 
-        ItemStack star = controller.getItem(4);
-        renderSunGlow(star, poseStack, buffers, (float) time);
-        renderBody(star, poseStack, buffers, (float) (time * 1.8D % 360.0D), 2.30F, controller);
+        if (!star.isEmpty()) {
+            new StellarEffects(buffers).glow(origin, 3.8F, StellarEffects.color(star), 135);
+            renderBody(star, poseStack, buffers, (float) (time * 0.8D % 360.0D), 2.8F, controller);
+        }
 
         if (controller.isDysonMode()) {
             if (!star.isEmpty() && controller.getDysonStructures() > 0)
@@ -133,15 +122,26 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
         for (int slot = 0; slot < 4; slot++) {
             ItemStack planet = controller.getItem(slot);
             if (planet.isEmpty()) continue;
-            float radius = 3.25F + slot * 1.25F;
-            double speed = 0.025D + slot * 0.004D;
-            float angle = (float) (time * speed % Mth.TWO_PI) + slot * Mth.HALF_PI;
-            float verticalAngle = (float) (time * speed * 0.73D % Mth.TWO_PI) + slot;
+            float radius = 3.55F + slot * 1.34F;
+            double speed = 0.032 * Math.pow(3.55 / radius, 1.5);
+            float angle = (float) (time * speed % Math.TAU) + slot * Mth.HALF_PI;
+            int tint = planetColor(planet);
             poseStack.pushPose();
-            poseStack.translate(Mth.cos(angle) * radius,
-                Mth.sin(verticalAngle) * 0.56F, Mth.sin(angle) * radius);
+            poseStack.mulPose(Axis.YP.rotation(slot * 1.18F));
+            poseStack.mulPose(Axis.XP.rotation(0.24F + slot * 0.11F));
+            Matrix4f orbit = poseStack.last().pose();
+            StellarEffects fx = new StellarEffects(buffers);
+            fx.arc(orbit, radius, 0, Mth.TWO_PI, 0.015F, tint, 74, 74, 96);
+            fx.arc(orbit, radius, angle - 2.4F, 2.4F, 0.085F, tint, 0, 105, 40);
+            fx.arc(orbit, radius, angle - 1.8F, 1.8F, 0.032F, 0xEBFAFF, 0, 240, 32);
+            poseStack.translate(Mth.cos(angle) * radius, 0, Mth.sin(angle) * radius);
+            if (planet.is(CrystalnexusModItems.CAELUS.get()) || planet.is(CrystalnexusModItems.BOREAS.get())) {
+                Matrix4f rings = new Matrix4f(poseStack.last().pose()).rotateZ(0.56F);
+                fx.arc(rings, 0.83F, 0, Mth.TWO_PI, 0.073F, tint, 155, 155, 48);
+                fx.arc(rings, 0.97F, 0, Mth.TWO_PI, 0.018F, tint, 210, 210, 48);
+            }
             renderBody(planet, poseStack, buffers,
-                (float) (-time * (1.2D + slot * 0.2D) % 360.0D), 0.87F, controller);
+                (float) (-time * (1.2D + slot * 0.2D) % 360.0D), 1.25F, controller);
             poseStack.popPose();
         }
         poseStack.popPose();
@@ -272,60 +272,16 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
         poseStack.popPose();
     }
 
-    public static void renderSunGlow(ItemStack star, PoseStack poseStack, MultiBufferSource buffers, float time) {
-        if (star.isEmpty()) return;
-        int color = star.is(CrystalnexusModItems.BLUE_STAR.get()) ? 0x62C8FF
-            : star.is(CrystalnexusModItems.ZERO_STAR.get()) ? 0x62FFFF
-            : star.is(CrystalnexusModItems.PINK_STAR.get()) ? 0xFF62D8
-            : star.is(CrystalnexusModItems.ORANGE_STAR.get()) ? 0xFF8A32 : 0xFFE06A;
-        float pulse = 1.0F + Mth.sin(time * 0.16F) * 0.08F;
-        float outer = 2.96F * pulse;
-
-        poseStack.pushPose();
-        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
-        VertexConsumer consumer = buffers.getBuffer(GLOW_RENDER_TYPE);
-        Matrix4f matrix = poseStack.last().pose();
-        for (int segment = 0; segment < HALO_SEGMENTS; segment++) {
-            float angle0 = Mth.TWO_PI * segment / HALO_SEGMENTS;
-            float angle1 = Mth.TWO_PI * (segment + 1) / HALO_SEGMENTS;
-            haloVertex(consumer, matrix, 0.0F, 0.0F, color, 185);
-            haloVertex(consumer, matrix, outer, angle0, color, 0);
-            haloVertex(consumer, matrix, outer, angle1, color, 0);
-        }
-        poseStack.popPose();
-    }
-
-    private static void haloVertex(VertexConsumer consumer, Matrix4f matrix, float radius, float angle,
-                                   int color, int alpha) {
-        consumer.addVertex(matrix, Mth.cos(angle) * radius, Mth.sin(angle) * radius, 0.02F)
-            .setColor(color >> 16 & 255, color >> 8 & 255, color & 255, alpha);
-    }
-
-    private static void drawVoidSphere(Matrix4f matrix, VertexConsumer consumer, float radius, Vec3 cameraOffset) {
-        for (int stack = 0; stack < STACKS; stack++) {
-            float phi0 = -Mth.HALF_PI + Mth.PI * stack / STACKS;
-            float phi1 = -Mth.HALF_PI + Mth.PI * (stack + 1) / STACKS;
-            for (int slice = 0; slice < SLICES; slice++) {
-                float theta0 = Mth.TWO_PI * slice / SLICES;
-                float theta1 = Mth.TWO_PI * (slice + 1) / SLICES;
-                float middlePhi = (phi0 + phi1) * 0.5F;
-                float middleTheta = (theta0 + theta1) * 0.5F;
-                float middleCosPhi = Mth.cos(middlePhi);
-                double facing = Mth.cos(middleTheta) * middleCosPhi * cameraOffset.x
-                    + Mth.sin(middlePhi) * cameraOffset.y
-                    + Mth.sin(middleTheta) * middleCosPhi * cameraOffset.z - radius;
-                if (facing >= 0.0D) continue;
-
-                vertex(consumer, matrix, radius, phi0, theta0);
-                vertex(consumer, matrix, radius, phi1, theta0);
-                vertex(consumer, matrix, radius, phi1, theta1);
-                vertex(consumer, matrix, radius, phi0, theta1);
-            }
-        }
+    private static int planetColor(ItemStack planet) {
+        if (planet.is(CrystalnexusModItems.TERRA.get())) return 0x56FFD0;
+        if (planet.is(CrystalnexusModItems.BOREAS.get())) return 0x88DFFF;
+        if (planet.is(CrystalnexusModItems.CAELUS.get())) return 0xFFE0A3;
+        if (planet.is(CrystalnexusModItems.NOX.get())) return 0xD892FF;
+        return 0xFF8854;
     }
 
     private static void drawBackgroundStars(Matrix4f matrix, VertexConsumer consumer, float radius,
-                                            Vec3 cameraOffset) {
+                                            Vec3 cameraOffset, double time) {
         for (float[] star : BACKGROUND_STARS) {
             float phi = star[0];
             float theta = star[1];
@@ -335,7 +291,7 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
             if (facing >= 0.0D) continue;
 
             float size = star[2];
-            int brightness = (int) star[3];
+            int brightness = (int) (star[3] * (0.82 + 0.18 * Math.sin(time * 0.06 + theta * 31)));
             starVertex(consumer, matrix, radius, phi - size, theta - size, brightness);
             starVertex(consumer, matrix, radius, phi + size, theta - size, brightness);
             starVertex(consumer, matrix, radius, phi + size, theta + size, brightness);
@@ -345,11 +301,11 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
 
     private static float[][] createBackgroundStars() {
         Random random = new Random(0x534F4C41524CL);
-        float[][] stars = new float[110][4];
+        float[][] stars = new float[420][4];
         for (float[] star : stars) {
             star[0] = (float) Math.asin(random.nextDouble() * 2.0D - 1.0D);
             star[1] = random.nextFloat() * Mth.TWO_PI;
-            star[2] = 0.014F + random.nextFloat() * 0.024F;
+            star[2] = 0.003F + random.nextFloat() * random.nextFloat() * 0.012F;
             star[3] = 175 + random.nextInt(81);
         }
         return stars;
@@ -360,11 +316,5 @@ public final class SolarSimulatorRenderer implements BlockEntityRenderer<SolarSi
         float cosPhi = Mth.cos(phi);
         consumer.addVertex(matrix, Mth.cos(theta) * cosPhi * radius, Mth.sin(phi) * radius,
             Mth.sin(theta) * cosPhi * radius).setColor(brightness, brightness, 255, 255);
-    }
-
-    private static void vertex(VertexConsumer consumer, Matrix4f matrix, float radius, float phi, float theta) {
-        float cosPhi = Mth.cos(phi);
-        consumer.addVertex(matrix, Mth.cos(theta) * cosPhi * radius, Mth.sin(phi) * radius,
-            Mth.sin(theta) * cosPhi * radius).setColor(0, 0, 2, 255);
     }
 }

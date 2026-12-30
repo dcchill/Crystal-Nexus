@@ -175,8 +175,8 @@ public record MachineInspection(Component name, int tier, boolean inventory, Lis
             if (level.getBlockEntity(pos.below()) instanceof RegionalDepositBlockEntity deposit)
                 lines.add(Component.literal(deposit.survey()));
         }
-        if (be instanceof net.crystalnexus.energy.RatedPowerPort port)
-            lines.add(Component.literal(String.format(java.util.Locale.ROOT, "%s port · %,d FE/t", port.powerTier(), port.powerTier().rate())));
+        if (be instanceof net.crystalnexus.energy.RatedPowerPort)
+            lines.add(Component.literal("Power port · Controller transfer rate"));
         if (!(block instanceof PipeStraightBlock) && CrystalWrenchItem.canPickup(level, pos))
             lines.add(Component.translatable("gui.crystalnexus.wrench.dismantle"));
         return List.copyOf(lines);

@@ -1,17 +1,10 @@
 package net.crystalnexus.client.renderer;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import net.crystalnexus.block.entity.SolarEngineControllerBlockEntity;
-import net.crystalnexus.init.CrystalnexusModItems;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -24,13 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class SolarEngineRenderer implements BlockEntityRenderer<SolarEngineControllerBlockEntity> {
-	private static final int HALO_SEGMENTS = 32;
-	private static final RenderType GLOW = RenderType.create("crystalnexus_solar_engine_glow",
-		DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES, 2048, false, false,
-		RenderType.CompositeState.builder().setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-			.setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-			.setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST).setCullState(RenderStateShard.NO_CULL)
-			.setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(false));
 	private final ItemRenderer itemRenderer;
 
 	public SolarEngineRenderer(BlockEntityRendererProvider.Context context) { itemRenderer = context.getItemRenderer(); }
@@ -50,7 +36,27 @@ public final class SolarEngineRenderer implements BlockEntityRenderer<SolarEngin
 		poseStack.pushPose();
 		poseStack.translate(center.x - controller.getBlockPos().getX(), center.y - controller.getBlockPos().getY(),
 			center.z - controller.getBlockPos().getZ());
-		renderGlow(star, poseStack, buffers, time);
+		StellarEffects fx = new StellarEffects(buffers);
+		int color = StellarEffects.color(star);
+		Matrix4f origin = poseStack.last().pose();
+		if (controller.isOperating()) {
+			fx.corona(origin, time, 3.3F, color);
+			float load = controller.getExtractionPercent() / 100F;
+			float stress = (float) controller.getContainmentStress() / SolarEngineControllerBlockEntity.MAX_CONTAINMENT_STRESS;
+			int field = net.minecraft.util.FastColor.ARGB32.lerp(Mth.clamp((stress - 0.55F) / 0.4F, 0, 1), color, 0xFF391A);
+			Matrix4f plane = new Matrix4f();
+			for (int side = -1; side <= 1; side += 2) {
+				plane.set(origin).rotateZ(0.42F * side);
+				for (int i = 0; i < 3; i++) {
+					float start = time * 0.055F * side + i * Mth.TWO_PI / 3;
+					float sweep = side * (0.6F + load * 1.35F);
+					fx.arc(plane, 2.55F, start, sweep, 0.14F, field, 0, 55, 24);
+					fx.arc(plane, 2.55F, start, sweep, 0.032F, field, 0, 220, 24);
+				}
+			}
+		} else {
+			fx.glow(origin, 2.5F, color, 90);
+		}
 		poseStack.mulPose(Axis.YP.rotationDegrees(time * 1.8F % 360.0F));
 		poseStack.scale(2.5F, 2.5F, 2.5F);
 		itemRenderer.renderStatic(star, ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
@@ -58,28 +64,4 @@ public final class SolarEngineRenderer implements BlockEntityRenderer<SolarEngin
 		poseStack.popPose();
 	}
 
-	private static void renderGlow(ItemStack star, PoseStack poseStack, MultiBufferSource buffers, float time) {
-		int color = star.is(CrystalnexusModItems.BLUE_STAR.get()) ? 0x62C8FF
-			: star.is(CrystalnexusModItems.ZERO_STAR.get()) ? 0x62FFFF
-			: star.is(CrystalnexusModItems.PINK_STAR.get()) ? 0xFF62D8
-			: star.is(CrystalnexusModItems.ORANGE_STAR.get()) ? 0xFF8A32 : 0xFFE06A;
-		float radius = 3.3F * (1.0F + Mth.sin(time * 0.16F) * 0.08F);
-		poseStack.pushPose();
-		poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
-		VertexConsumer consumer = buffers.getBuffer(GLOW);
-		Matrix4f matrix = poseStack.last().pose();
-		for (int segment = 0; segment < HALO_SEGMENTS; segment++) {
-			float angle0 = Mth.TWO_PI * segment / HALO_SEGMENTS;
-			float angle1 = Mth.TWO_PI * (segment + 1) / HALO_SEGMENTS;
-			vertex(consumer, matrix, 0, 0, color, 185);
-			vertex(consumer, matrix, radius, angle0, color, 0);
-			vertex(consumer, matrix, radius, angle1, color, 0);
-		}
-		poseStack.popPose();
-	}
-
-	private static void vertex(VertexConsumer consumer, Matrix4f matrix, float radius, float angle, int color, int alpha) {
-		consumer.addVertex(matrix, Mth.cos(angle) * radius, Mth.sin(angle) * radius, 0.02F)
-			.setColor(color >> 16 & 255, color >> 8 & 255, color & 255, alpha);
-	}
 }

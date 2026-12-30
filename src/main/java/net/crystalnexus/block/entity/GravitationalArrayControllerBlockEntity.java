@@ -14,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
@@ -37,7 +36,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.crystalnexus.energy.ProcessEnergyStorage;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -141,7 +139,6 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
             sync();
         }
 
-        if ((serverLevel.getGameTime() & 1L) == 0L) renderFormation(serverLevel, recipe);
         long nextEnergy = GravitationalArrayCostSchedule.cumulative(recipe.energy(), progress + 1, recipe.duration());
         int nextFluid = (int) GravitationalArrayCostSchedule.cumulative(recipe.temporalFluid(), progress + 1, recipe.duration());
         long energyCost = nextEnergy - consumedEnergy;
@@ -265,34 +262,6 @@ public final class GravitationalArrayControllerBlockEntity extends RandomizableC
         sync();
     }
 
-    private void renderFormation(ServerLevel level, GravitationalArrayRecipe recipe) {
-        Vec3 center = getFormationRenderCenter();
-        float fraction = Math.min(1.0F, progress / (float) recipe.duration());
-        GravitationalArrayRecipe.Visuals visuals = recipe.visuals().orElse(new GravitationalArrayRecipe.Visuals(1, 0.85F, 0.25F, 1));
-        float ignition = Math.max(0, (fraction - 0.75F) / 0.25F);
-        Vector3f color = new Vector3f(0.65F + (visuals.red() - 0.65F) * ignition,
-            0.25F + (visuals.green() - 0.25F) * ignition,
-            0.9F + (visuals.blue() - 0.9F) * ignition);
-        float radius = fraction < 0.3F ? 2.4F - fraction * 3.0F : 1.5F + fraction * 1.4F;
-        int paths = fraction < 0.3F ? 1 : fraction < 0.75F ? 2 : 3;
-        double time = level.getGameTime() * (0.08D + ignition * 0.12D);
-        DustParticleOptions dust = new DustParticleOptions(color, Math.max(0.15F, fraction * visuals.scale()));
-        for (int path = 0; path < paths; path++) {
-            double angle = time + path * Math.PI * 2 / paths;
-            double y = center.y + Math.sin(angle * 1.7D) * radius * 0.35D;
-            level.sendParticles(dust, center.x + Math.cos(angle) * radius, y,
-                center.z + Math.sin(angle) * radius, 1, 0, 0, 0, 0);
-        }
-        int coreCount = fraction < 0.3F ? 1 : fraction < 0.75F ? 3 : 5;
-        level.sendParticles(dust, center.x, center.y, center.z, coreCount,
-            0.04D + fraction * 0.22D, 0.04D + fraction * 0.22D, 0.04D + fraction * 0.22D, 0.01D);
-        if (fraction >= 0.3F && level.getGameTime() % 10 == 0)
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 3,
-                radius, radius * 0.45D, radius, 0.16D);
-        if (fraction >= 0.75F && level.getGameTime() % 20 == 0)
-            level.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, 10,
-                0.8D + fraction, 0.8D + fraction, 0.8D + fraction, 0.12D);
-    }
 
     public void onControllerRemoved() {
         if (level == null) return;
